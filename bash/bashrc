@@ -112,7 +112,7 @@ if [ "$TERM" != "dumb" ]; then
 fi
 
 #add pip local to path
-PATH="$PATH:~/.local/bin"
+PATH="$PATH:$HOME/.local/bin"
 export PATH
 
 ####################################################
