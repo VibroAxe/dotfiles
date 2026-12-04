@@ -5,34 +5,22 @@ if [ "$BASH_VERSION" = '' ]; then
 	exec bash "$0" "$@"
 fi
 
+# Only Debian/Ubuntu (and derivatives) are supported
 if [ -f /etc/os-release ]; then
-    # freedesktop.org and systemd
     . /etc/os-release
     OS=$NAME
     VER=$VERSION_ID
-elif type lsb_release >/dev/null 2>&1; then
-    # linuxbase.org
-    OS=$(lsb_release -si)
-    VER=$(lsb_release -sr)
-elif [ -f /etc/lsb-release ]; then
-    # For some versions of Debian/Ubuntu without lsb_release command
-    . /etc/lsb-release
-    OS=$DISTRIB_ID
-    VER=$DISTRIB_RELEASE
-elif [ -f /etc/debian_version ]; then
-    # Older Debian/Ubuntu/etc.
-    OS=Debian
-    VER=$(cat /etc/debian_version)
-elif [ -f /etc/SuSe-release ]; then
-    # Older SuSE/etc.
-    ...
-elif [ -f /etc/redhat-release ]; then
-    # Older Red Hat, CentOS, etc.
-    ...
+    OS_ID=$ID              # e.g. ubuntu, debian
+    OS_ID_LIKE=$ID_LIKE    # e.g. "ubuntu debian" on Mint/Pop!_OS
 else
-    # Fall back to uname, e.g. "Linux <version>", also works for BSD, etc.
     OS=$(uname -s)
     VER=$(uname -r)
+fi
+
+# Ubuntu or an Ubuntu derivative (PPAs only work on these)
+IS_UBUNTU=false
+if [[ "$OS_ID" == "ubuntu" || " $OS_ID_LIKE " == *" ubuntu "* ]]; then
+	IS_UBUNTU=true
 fi
 
 echo "Detected OS: $OS @ $VER"
@@ -59,45 +47,30 @@ if [[ ! "$(dirname $(readlink -f $0))" == "$(readlink -f ~/.config)"* ]]; then
 	fi
 fi
 
-# Assume debian/ubuntu and install tmux-next
+# Debian/Ubuntu packages (tmuxp is packaged on both)
 sudo apt update
-sudo apt-get install -y sudo vim python3-pip jq
-
-if [[ "$OS" == "Debian GNU/Linux" ]]; then
-	if [[ "$VERSION" == "8 (jessie)" ]]; then
-		sudo apt-get install -y -t jessie-backports tmux
-	elif [[ "$VERSION" == "9 (stretch)" ]]; then
-		sudo apt-get install -y -t stretch-backports tmux
-  	else
-   		sudo apt install -y tmux
-		pip install --user tmuxp
-	fi
-fi
-if [[ "$OS" == "Ubuntu" ]]; then 
-	if [[ "$VERSION" == "xenial/xerus" ]]; then
-		sudo apt-get update -yqqu
-		sudo add-apt-repository -yu ppa:pi-rho/dev
-		sudo apt-get update -yqqu
-		sudo apt-get install -yqqu python-software-properties software-properties-common
-		sudo apt-get install -yqq tmux-next
-	else
-		sudo apt install -y tmux python3-tmuxp
-	fi
-fi
+sudo apt-get install -y sudo vim python3-pip jq tmux tmuxp
 
 if grep -qE "(microsoft)" /proc/version &> /dev/null ; then
 	OS=WSL
 	VER=2
 	#WSL2, get pageant
 	mkdir -p ~/.ssh
-	sudo add-apt-repository ppa:wslutilities/wslu
-	sudo apt install socat wslu vim-gtk3
-	WINHOME=`wslpath "$(wslvar USERPROFILE)"`
-	mkdir -p $WINHOME/bin
-	wget https://github.com/BlackReloaded/wsl2-ssh-pageant/releases/download/v1.2.0/wsl2-ssh-pageant.exe -O $WINHOME/bin/wsl2-ssh-pageant.exe
-	chmod +x $WINHOME/bin/wsl2-ssh-pageant.exe
-	ln -s $WINHOME/bin/wsl2-ssh-pageant.exe ~/.ssh/
-	alias gpg=gpg.exe
+	if $IS_UBUNTU; then
+		# Ubuntu on WSL: use the wslutilities PPA for the latest wslu
+		sudo add-apt-repository -y ppa:wslutilities/wslu
+		sudo apt-get update
+	fi
+	sudo apt-get install -y socat wslu vim-gtk3
+	WINHOME=$(wslpath "$(wslvar USERPROFILE)")
+	mkdir -p "$WINHOME/bin"
+	wget https://github.com/BlackReloaded/wsl2-ssh-pageant/releases/download/v1.2.0/wsl2-ssh-pageant.exe -O "$WINHOME/bin/wsl2-ssh-pageant.exe"
+	chmod +x "$WINHOME/bin/wsl2-ssh-pageant.exe"
+	ln -sf "$WINHOME/bin/wsl2-ssh-pageant.exe" ~/.ssh/
+	# Prefer Windows gpg.exe (YubiKey) over WSL's gpg when both exist.
+	# Aliases aren't expanded in scripts, so use a variable here;
+	# bashrc.d/03-gpg.sh sets the alias for interactive shells.
+	command -v gpg.exe >/dev/null && GPG=gpg.exe
 	git config --global gpg.program gpg.exe
 fi
 
@@ -125,7 +98,7 @@ git config --global push.default current
 # Force gpg signing, can be overridden with gpg commit --no-gpg-sign
 git config --global commit.gpgsign true
 
-gpg --import ~/.config/gpg/yubikey_stub.key
+"${GPG:-gpg}" --import < ~/.config/gpg/yubikey_stub.key
 
 #Clone scripts and install
 git clone https://github.com/VibroAxe/scripts.git ~/scripts
