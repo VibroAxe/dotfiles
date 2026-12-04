@@ -1,9 +1,9 @@
-Host rcbastion pibastion.event.liab
+Host rcbastion rc-bastion pibastion.event.liab
 	ForwardAgent yes
-	ProxyJump vibs@bastion.liab.org.uk
-	User vibs
+	ProxyJump vibs@cloudbastion.lan.ninja
+	User ladmin
 	Hostname localhost
-	Port 2228
+	Port 2223
 
 Host bastion.event.liab
 	ProxyJump vibs@bastion.liab.org.uk
@@ -24,9 +24,11 @@ Host bastion.liab.org.uk
 	Hostname bastion.liab.org.uk
 	User vibs
 
-Host specbastion
+Host specbastion cloudbastion.lan.ninja
 	ForwardAgent yes
-	Hostname bastion.liab.org.uk
+	Hostname cloudbastion.lan.ninja
+	Port 222
+	User vibs
 
 Host bastion.event.local
   ForwardAgent yes
