@@ -65,9 +65,28 @@ if grep -qE "(microsoft)" /proc/version &> /dev/null ; then
 	sudo apt-get install -y socat wslu vim-gtk3
 	WINHOME=$(wslpath "$(wslvar USERPROFILE)")
 	mkdir -p "$WINHOME/bin"
-	wget https://github.com/BlackReloaded/wsl2-ssh-pageant/releases/download/v1.2.0/wsl2-ssh-pageant.exe -O "$WINHOME/bin/wsl2-ssh-pageant.exe"
-	chmod +x "$WINHOME/bin/wsl2-ssh-pageant.exe"
-	ln -sf "$WINHOME/bin/wsl2-ssh-pageant.exe" ~/.ssh/
+	# wsl2-ssh-pageant relays the WSL agent socket to Windows Pageant (YubiKey).
+	# Pinned by SHA-256: the project is archived, so v1.2.0 is final and any
+	# other content means a corrupted or tampered download.
+	PAGEANT_URL=https://github.com/BlackReloaded/wsl2-ssh-pageant/releases/download/v1.2.0/wsl2-ssh-pageant.exe
+	PAGEANT_SHA256=fe2294b050b70454bb038ec7b94a8357c45f8d3d4c505a4f374e4a495bfcaf27
+	PAGEANT_EXE="$WINHOME/bin/wsl2-ssh-pageant.exe"
+	if echo "$PAGEANT_SHA256  $PAGEANT_EXE" | sha256sum -c --status 2>/dev/null; then
+		echo "wsl2-ssh-pageant already installed and verified"
+	else
+		[ -e "$PAGEANT_EXE" ] && echo >&2 "Existing $PAGEANT_EXE doesn't match the pinned checksum; replacing it"
+		pageant_tmp=$(mktemp)
+		if wget -q "$PAGEANT_URL" -O "$pageant_tmp" &&
+			echo "$PAGEANT_SHA256  $pageant_tmp" | sha256sum -c --status; then
+			mv "$pageant_tmp" "$PAGEANT_EXE"
+			chmod +x "$PAGEANT_EXE"
+			echo "wsl2-ssh-pageant installed and verified"
+		else
+			rm -f "$pageant_tmp"
+			echo >&2 "ERROR: wsl2-ssh-pageant download failed or didn't match the pinned checksum; not installed"
+		fi
+	fi
+	ln -sf "$PAGEANT_EXE" ~/.ssh/
 	# Prefer Windows gpg.exe (YubiKey) over WSL's gpg when both exist.
 	# Aliases aren't expanded in scripts, so use a variable here;
 	# bashrc.d/03-gpg.sh sets the alias for interactive shells.
