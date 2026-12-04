@@ -105,6 +105,9 @@ if [[ "$USER" != "codespace" ]]; then
 	done
 fi
 
+#Use the repo's tracked hooks (ShellCheck pre-commit)
+git -C ~/.config config core.hooksPath .githooks
+
 #ssh
 #Check .ssh exists
 mkdir -p ~/.ssh

@@ -1,0 +1,34 @@
+#!/bin/bash
+# ShellCheck the shell scripts in this commit (their staged content).
+# Enabled by installdots.sh (core.hooksPath=.githooks).
+# Bypass with: git commit --no-verify
+
+if ! command -v shellcheck >/dev/null; then
+	echo >&2 "pre-commit: shellcheck not installed, skipping (sudo apt install shellcheck)"
+	exit 0
+fi
+
+tmp=$(mktemp -d) || exit 1
+trap 'rm -rf "$tmp"' EXIT
+
+# Shell files: *.sh, bashrc/profile (sourced, no #!), or a sh/bash #! line.
+# git-prompt.sh is third-party.
+files=()
+while IFS= read -r -d '' f; do
+	[ "$f" = bash/git-prompt.sh ] && continue
+	case "$f" in
+		*.sh|bash/bashrc|bash/profile) ;;
+		*) git show ":$f" 2>/dev/null | head -n1 | grep -qE '^#!.*\b(ba)?sh\b' || continue ;;
+	esac
+	mkdir -p "$tmp/$(dirname "$f")"
+	git show ":$f" > "$tmp/$f" || exit 1
+	files+=("$f")
+done < <(git diff --cached --name-only --diff-filter=ACMR -z)
+
+(( ${#files[@]} )) || exit 0
+
+# Fail on warnings and errors; style notes are informational
+if ! (cd "$tmp" && shellcheck --severity=warning "${files[@]}"); then
+	echo >&2 "pre-commit: fix the ShellCheck warnings above, or commit with --no-verify"
+	exit 1
+fi
