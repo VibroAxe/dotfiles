@@ -1,0 +1,26 @@
+# Included from the top of ~/.gitconfig by installdots.sh (not in Codespaces,
+# where GitHub provides the identity). Anything set after the include in
+# ~/.gitconfig wins, e.g. to default to the work email on a work install.
+[user]
+	name = VibroAxe
+	email = vibs@macrolevel.co.uk
+	# YubiKey; carries both the personal and Overview email identities
+	signingkey = 870B0F17FCC20B51013482AD40B6BA8C883A7FF2
+
+# Overview repos (GitHub OverviewLTD org, Overview GitLab) use the work email.
+# Matches on the remote URL, so it works wherever the repo is cloned.
+# Needs git 2.36+; older git ignores these and uses the personal email.
+[includeIf "hasconfig:remote.*.url:git@github.com:[Oo]verview[Ll][Tt][Dd]/**"]
+	path = work
+[includeIf "hasconfig:remote.*.url:https://github.com/[Oo]verview[Ll][Tt][Dd]/**"]
+	path = work
+[includeIf "hasconfig:remote.*.url:ssh://git@github.com/[Oo]verview[Ll][Tt][Dd]/**"]
+	path = work
+[includeIf "hasconfig:remote.*.url:git@git.overview.co.uk:*/**"]
+	path = work
+[includeIf "hasconfig:remote.*.url:https://git.overview.co.uk/**"]
+	path = work
+[includeIf "hasconfig:remote.*.url:ssh://git@git.overview.co.uk/**"]
+	path = work
+[includeIf "hasconfig:remote.*.url:ssh://git@git.overview.co.uk:*/**"]
+	path = work

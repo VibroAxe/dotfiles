@@ -80,6 +80,29 @@ if [ -d ~/.claude ] && [ ! -L ~/.claude ]; then
 fi
 update_link ~/.config/claude ~/.claude
 
+#Git
+#Shared settings are in ~/.config/git/config, which git reads automatically.
+#Identity (and the work email rules) is included from the TOP of ~/.gitconfig,
+#so anything set later in ~/.gitconfig still overrides it on a given machine.
+#Skipped in Codespaces, where GitHub provides the identity.
+if [[ "$USER" != "codespace" ]]; then
+	touch ~/.gitconfig
+	if ! git config --global --get-all include.path | grep -qxF "~/.config/git/identity"; then
+		echo "Including ~/.config/git/identity from ~/.gitconfig"
+		{ printf '[include]\n\tpath = ~/.config/git/identity\n'; cat ~/.gitconfig; } > ~/.gitconfig.new
+		cat ~/.gitconfig.new > ~/.gitconfig && rm ~/.gitconfig.new
+	fi
+	#Remove old copies of the managed values written by earlier install.sh runs.
+	#Exact matches only, so deliberate per-machine overrides are kept.
+	for kv in user.name=VibroAxe user.email=vibs@macrolevel.co.uk \
+		user.signingkey=870B0F17FCC20B51013482AD40B6BA8C883A7FF2 \
+		pull.rebase=true push.default=current commit.gpgsign=true; do
+		if [ "$(git config --global --get "${kv%%=*}")" = "${kv#*=}" ]; then
+			git config --global --unset "${kv%%=*}"
+		fi
+	done
+fi
+
 #ssh
 #Check .ssh exists
 mkdir -p ~/.ssh

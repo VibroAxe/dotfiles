@@ -87,16 +87,7 @@ if [ $? -eq 1 ]; then
   	fi
 fi
 
-#Setup git
-if [[ "$USER" != "codespace" ]]; then
-	git config --global user.name "VibroAxe"
-	git config --global user.email "vibs@macrolevel.co.uk"
-	git config --global user.signingkey 870B0F17FCC20B51013482AD40B6BA8C883A7FF2
-fi
-git config --global pull.rebase true # Force existing branches to use rebase.
-git config --global push.default current
-# Force gpg signing, can be overridden with gpg commit --no-gpg-sign
-git config --global commit.gpgsign true
+#Git settings and identity live in ~/.config/git (set up by installdots.sh)
 
 "${GPG:-gpg}" --import < ~/.config/gpg/yubikey_stub.key
 # My own hardware (YubiKey) key: ultimately trusted on my machines, so git

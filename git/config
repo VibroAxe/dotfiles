@@ -1,0 +1,10 @@
+# Shared git settings; git reads ~/.config/git/config automatically.
+# Identity is in ./identity, included from ~/.gitconfig by installdots.sh
+# so that anything set later in ~/.gitconfig overrides it per machine.
+[pull]
+	rebase = true
+[push]
+	default = current
+[commit]
+	# Override with git commit --no-gpg-sign
+	gpgsign = true
