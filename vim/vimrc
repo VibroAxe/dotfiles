@@ -11,7 +11,7 @@ set rtp+=~/.vim/bundle/Vundle.vim
 "Enable balooning before ale is loaded
 let g:ale_set_balloons=1
 
-call vundle#begin()"
+call vundle#begin()
 
 " let Vundle manage Vundle, required
 Plugin 'gmarik/Vundle.vim'
@@ -52,7 +52,7 @@ inoremap <Esc>Ox 8
 inoremap <Esc>Oy 9
 inoremap <Esc>Op 0
 inoremap <Esc>On .
-noremap <Esc>OQ /
+inoremap <Esc>OQ /
 inoremap <Esc>OR *
 inoremap <Esc>Ol +
 inoremap <Esc>OS -
@@ -60,8 +60,10 @@ inoremap <Esc>OM <Enter>
 
 " Enable vim's mouse mode
 set mouse=a       "Enable mouse support and marvel at the ability to click around and mouse wheel scroll o_O
-vmap <C-C> y      "Ctrl_C to yank (Copy)
-vmap <C-V> p      "Ctrl_V to paste
+"Ctrl_C to yank (Copy), Ctrl_V to paste
+" (comments must not share a line with a map, or they become part of it)
+vmap <C-C> y
+vmap <C-V> p
 
 set noexpandtab     " Soft tabs all the things
 set tabstop=2     " 2 spaces is used almost everywhere now
@@ -127,7 +129,8 @@ command -bang W SudoWrite %
 " Vundle
 " ---------------
 nmap <Leader>vi :PluginInstall<CR>
-nmap <Leader>vu :PluginInstall!<CR> " Because this also updates
+" PluginInstall! also updates
+nmap <Leader>vu :PluginInstall!<CR>
 nmap <Leader>vc :PluginClean<CR>
 
 " ---------------

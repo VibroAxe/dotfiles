@@ -5,69 +5,38 @@ function git_clone_or_pull() {
 	targetdir=$2
 	if [ $# -lt 1 ]; then
 		echo ERROR: No Repo provided
+		return 1
 	fi
 	if [ $# -lt 2 ]; then
-		targetdir=$(basename $1)
-		targetdir=$(targetdir%.*)
-		echo targetdir
+		targetdir=$(basename "$repo")
+		targetdir=${targetdir%.git}
 	fi
-	if [ -d $targetdir ]; then
-		echo Updating $targetdir
-		pushd $targetdir
-		git pull
-		popd
+	if [ -d "$targetdir" ]; then
+		echo "Updating $targetdir"
+		git -C "$targetdir" pull
 	else
-		echo Cloning $repo into $targetdir
-		git clone $repo $targetdir
+		echo "Cloning $repo into $targetdir"
+		git clone "$repo" "$targetdir"
 	fi
 }
 
+# Point $2 at $1. Never prompts and never deletes: anything already at $2
+# that isn't a symlink is moved aside to $2.bak.<timestamp>. Safe for
+# unattended runs (codespaces, auto-update from updatedots.sh).
 function update_link() {
-	s=$1
-	t=$2
-	if [ -L $t ]; then
-		#Attempt unlink first
-		unlink $t;
+	local s=$1 t=$2
+	if [ -L "$t" ]; then
+		# Already correct: nothing to do
+		[ "$(readlink "$t")" = "$s" ] && return
+		unlink "$t"
+	elif [ -e "$t" ]; then
+		local bak="$t.bak.$(date +%Y%m%d%H%M%S)"
+		echo "$t already exists, backing up to $bak"
+		mv "$t" "$bak"
 	fi
-	if [ -f $t ]; then
-		#if file delete
-		$INTERACTIVE && read -p "$t already exists, happy to DELETE and overwrite? [Yn]" choice
-		choice=${choice:-y}
-		choice=`echo "$choice" | tr '[:upper:]' '[:lower:]'`
-		if [[ $choice == "y" ]]; then
-  			mv $t $t.bak;
-		else
-			echo "Not creating link"
-			return;
-		fi
-	fi
-	if [ -d $t ]; then
-		#if directory delete recursively
-		$INTERACTIVE && read -p "$t already exists, happy to RECURSIVELY DELETE and overwrite? [Yn]" choice
-		choice=${choice:-y}
-		choice=`echo "$choice" | tr '[:upper:]' '[:lower:]'`
-		if [[ $choice == "y" ]]; then
-			rm -r $t;
-		else
-			echo "Not creating link"
-			return;
-		fi
-	fi
-	ln -s $s $t
+	mkdir -p "$(dirname "$t")"
+	ln -s "$s" "$t"
 }
-
-if [[ "$USER" == "codespace" ]]; then
-        INTERACTIVE=false
-        echo "Codespaces detected, installing dotfiles non interactively"
-elif [ -z "$PS1" ]; then
-	INTERACTIVE=false
-        echo No PS1, This shell is not interactive
-else
-	case "$-" in
-		*i*)	INTERACTIVE=true;;
-		*)	INTERACTIVE=false;;
-	esac
-fi
 
 cd ~
 

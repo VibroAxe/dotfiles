@@ -11,37 +11,35 @@
 # enable bash completion in interactive shells
 # Tie into the DEBUG event to get a zsh-like preexec hook
 # A more complete version at: http://glyf.livejournal.com/63106.html
-preexec() { :; }    # Default empty function
+# This runs before EVERY command, so it must only use bash builtins (no forks).
+preexec() { :; }    # Override if needed; $1 is the command about to run
 postexec() { :; }   # Default empty function
 preexec_invoke_exec () {
   [ -n "$COMP_LINE" ] && return  # Completing, do nothing
-  preexec "$(history 1 | sed -e "s/^[ ]*[0-9]*[ ]*//g")";
+  update-env-forwarding
+  preexec "$BASH_COMMAND"
 }
-trap 'preexec_invoke_exec' DEBUG
 PROMPT_COMMAND='postexec'
 
-preexec() {
-  update-env-forwarding;
-}
-
 #magic for x11 forward in screen
+SCREEN_DISPLAY=~/.screen/.display
+[ -d ~/.screen ] || mkdir -p ~/.screen
 function update-env-forwarding
 {
-    SCREEN_DISPLAY=~/.screen/.display
-    SCREEN_SSH_AUTH_SOCK=~/.screen/.ssh_auth_sock
-    if [ ! -d "~/.screen" ]; then
-      mkdir -p ~/.screen
-    fi
-    if [ -z "$STY" -a -z "$TMUX" ]; then
-		if [ ! -z ${DISPLAY+x} ]; then
-	        echo $DISPLAY > $SCREEN_DISPLAY
-		fi
-    else
-		if [ -f "$SCREEN_DISPLAY" ]; then
-   	     	export DISPLAY=`cat $SCREEN_DISPLAY`
-		fi
+    if [ -z "$STY" ] && [ -z "$TMUX" ]; then
+        # Outside screen/tmux: cache DISPLAY (only write when it changes)
+        if [ -n "${DISPLAY+x}" ] && [ "$DISPLAY" != "$_SCREEN_DISPLAY_CACHED" ]; then
+            echo "$DISPLAY" > "$SCREEN_DISPLAY"
+            _SCREEN_DISPLAY_CACHED=$DISPLAY
+        fi
+    elif [ -f "$SCREEN_DISPLAY" ]; then
+        # Inside screen/tmux: pick up the DISPLAY of the latest outer session
+        read -r DISPLAY < "$SCREEN_DISPLAY"
+        export DISPLAY
     fi
 }
+# Enable the hook only once everything it calls is defined
+trap 'preexec_invoke_exec' DEBUG
 
 function command_not_found_handle {
 	# check because c-n-f could've been removed in the meantime
@@ -103,9 +101,12 @@ shopt -s histverify
 
 # enable color support of ls and also add handy aliases
 if [ "$TERM" != "dumb" ]; then
-    [ -e "$HOME/.dircolors" ] && DIR_COLORS="$HOME/.dircolors"
-    [ -e "$DIR_COLORS" ] || DIR_COLORS=""
-    eval "`dircolors -b $DIR_COLORS`"
+    # installdots.sh links ~/.dir_colors; also accept the Debian-style ~/.dircolors
+    DIR_COLORS=""
+    for f in "$HOME/.dir_colors" "$HOME/.dircolors"; do
+        [ -e "$f" ] && DIR_COLORS="$f" && break
+    done
+    eval "$(dircolors -b $DIR_COLORS)"
     alias ls='ls --color=auto'
     alias dir='ls --color=auto --format=vertical'
     alias vdir='ls --color=auto --format=long'

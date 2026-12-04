@@ -2,8 +2,7 @@
 
 if [ "$BASH_VERSION" = '' ]; then
 	#This file doesn't work with dash, make sure we are running in bash as per the shebang
-	bash $0
-	return $?
+	exec bash "$0" "$@"
 fi
 
 if [ -f /etc/os-release ]; then
@@ -41,16 +40,22 @@ echo "Detected OS: $OS @ $VER"
 # If we aren't checked out to ~/.config then create some links
 if [[ ! "$(dirname $(readlink -f $0))" == "$(readlink -f ~/.config)"* ]]; then
 	confmove=0
+	confbak=~/.config.pre-dotfiles.$(date +%Y%m%d%H%M%S)
 	if [ -d ~/.config ]; then
-		echo "Backing up existing .config"
+		echo "Backing up existing .config to $confbak"
 		confmove=1
-		mv ~/.config ~/.config2
+		mv ~/.config "$confbak"
 	fi
-	ln -s $(dirname $(readlink -f $0)) ~/.config
-	if [ $confmove ]; then
+	ln -s "$(dirname "$(readlink -f "$0")")" ~/.config
+	if (( confmove )); then
 		echo "Importing legacy .config"
-		mv ~/.config2/* ~/.config/
-		rmdir ~/.config2
+		# Never overwrite repo files; anything that clashes stays in the backup
+		shopt -s dotglob nullglob
+		for f in "$confbak"/*; do
+			[ -e ~/.config/"$(basename "$f")" ] || mv "$f" ~/.config/
+		done
+		shopt -u dotglob nullglob
+		rmdir "$confbak" 2>/dev/null || echo "Some of the old .config clashed with the repo; left in $confbak"
 	fi
 fi
 
