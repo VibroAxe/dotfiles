@@ -3,40 +3,46 @@ colorscheme default
 
 let $VIMHOME = $HOME."/.vim/"
 
-filetype off                  " required
-
-" set the runtime path to include Vundle and initialize
-set rtp+=~/.vim/bundle/Vundle.vim
+" vim-plug: fetch it on first run (it lives in ~/.vim/autoload, git-ignored)
+let s:plug_vim = $VIMHOME . 'autoload/plug.vim'
+if empty(glob(s:plug_vim))
+	if executable('curl')
+		silent execute '!curl -fsSLo ' . shellescape(s:plug_vim) . ' --create-dirs https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim'
+	elseif executable('wget')
+		silent execute '!mkdir -p ' . shellescape($VIMHOME . 'autoload') . ' && wget -qO ' . shellescape(s:plug_vim . '.tmp') . ' https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim && mv ' . shellescape(s:plug_vim . '.tmp') . ' ' . shellescape(s:plug_vim)
+	endif
+endif
 
 "Enable balooning before ale is loaded
 let g:ale_set_balloons=1
 
-call vundle#begin()
+if !empty(glob(s:plug_vim))
+	call plug#begin($VIMHOME . 'plugged')
 
-" let Vundle manage Vundle, required
-Plugin 'gmarik/Vundle.vim'
-Plugin 'vim-scripts/sudo.vim'
-"Plugin 'gmarik/sudo-gui.vim'
-"Bundle 'vim-airline/vim-airline'
-"Bundle 'vim-airline/vim-airline-themes'
-Plugin 'itchyny/lightline.vim'
-Plugin 'itchyny/vim-gitbranch'
-Plugin 'nanotech/jellybeans.vim'
-Plugin 'airblade/vim-gitgutter'
-Plugin 'nathanaelkane/vim-indent-guides'
-"Plugin 'scrooloose/syntastic'
-Plugin 'rodjek/vim-puppet'
-Plugin 'editorconfig/editorconfig-vim'
+	Plug 'lambdalisue/suda.vim'
+	Plug 'itchyny/lightline.vim'
+	Plug 'itchyny/vim-gitbranch'
+	Plug 'nanotech/jellybeans.vim'
+	Plug 'airblade/vim-gitgutter'
+	Plug 'preservim/vim-indent-guides'
+	Plug 'rodjek/vim-puppet'
+	Plug 'editorconfig/editorconfig-vim'
 
-"Automatic Lint Engine
-Plugin 'dense-analysis/ale'
-Plugin 'maximbaz/lightline-ale'
+	"Automatic Lint Engine
+	Plug 'dense-analysis/ale'
+	Plug 'max-baz/lightline-ale'
 
-" Your stuff is going go here...
+	" plug#end() also turns on filetype plugin indent and syntax
+	call plug#end()
 
-" All of your Bundles must be added before the following line
-call vundle#end()            " required
-filetype plugin indent on    " required
+	" Install anything missing (e.g. a newly added Plug line) on startup
+	autocmd VimEnter * if len(filter(values(g:plugs), '!isdirectory(v:val.dir)'))
+		\| PlugInstall --sync | source $MYVIMRC
+		\| endif
+else
+	" No vim-plug (offline first run): carry on without plugins
+	filetype plugin indent on
+endif
 
 let leadermap="\\"
 
@@ -121,25 +127,23 @@ autocmd BufReadPre,FileReadPre *.ino nmap <leader>u :Upload<CR>
 "Configure Plugins
 
 " ---------------
-"  Sudo
+"  Sudo (suda.vim): :W saves the current file with sudo
+"  (open one with :e suda:///path)
 " ---------------
-command -bang W SudoWrite %
+command! W SudaWrite
 
 " ---------------
-" Vundle
+" vim-plug
 " ---------------
-nmap <Leader>vi :PluginInstall<CR>
-" PluginInstall! also updates
-nmap <Leader>vu :PluginInstall!<CR>
-nmap <Leader>vc :PluginClean<CR>
+nmap <Leader>vi :PlugInstall<CR>
+nmap <Leader>vu :PlugUpdate<CR>
+nmap <Leader>vc :PlugClean<CR>
 
 " ---------------
-" Syntastic
+" ALE
 " ---------------
-let g:syntastic_enable_signs=1
-let g:syntastic_auto_loc_list=1
-
-let g:syntastic_puppet_puppetlint_args = '--no-80chars-check --no-class_inherits_from_params_class-check --no-only_variable_string'
+" puppet-lint checks I don't want (carried over from the old Syntastic config)
+let g:ale_puppet_puppetlint_options = '--no-autoloader_layout-check --no-80chars-check --no-140chars-check --no-class_inherits_from_params_class-check --no-only_variable_string'
 
 
 " ---------------

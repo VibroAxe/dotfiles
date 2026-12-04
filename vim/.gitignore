@@ -1,4 +1,6 @@
-bundle
+bundle*
+autoload/plug.vim
+plugged
 vim-addons
 .DS_Store
 .netrwhist

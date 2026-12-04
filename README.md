@@ -11,7 +11,7 @@ My .Config folder
 * tmux(>2.0) / tmux-next 
 * bash
 * liquidprompt
-* Vundle (vim plugin manager)
+* vim-plug (vim plugin manager, fetched on first run)
 * These dotfiles probably expect to have the scripts repo from VibroAxe/scripts.git installed too!
 
 ## Editing

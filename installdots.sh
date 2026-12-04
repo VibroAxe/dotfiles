@@ -55,8 +55,19 @@ git_clone_or_pull https://github.com/liquidprompt/liquidprompt.git ~/.config/liq
 #Dotvim
 update_link ~/.config/vim ~/.vim
 update_link ~/.config/vim/vimrc ~/.vimrc
-git_clone_or_pull http://github.com/VundleVim/Vundle.vim.git ~/.vim/bundle/Vundle.vim
-tmux new-session -d -s vundle 'vim +PluginClean +PluginInstall +qall'
+# Migrate from Vundle to vim-plug: keep the old plugin folder as a backup
+if [ -d ~/.config/vim/bundle ]; then
+	vimbak=~/.config/vim/bundle.vundle-backup.$(date +%Y%m%d%H%M%S)
+	echo "Moving old Vundle plugins to $vimbak (safe to delete)"
+	mv ~/.config/vim/bundle "$vimbak"
+fi
+# Install/clean plugins headlessly in the background so a dotfile update at
+# login isn't held up by git clones (vimrc fetches vim-plug itself if needed)
+if command -v vim >/dev/null; then
+	mkdir -p ~/.cache/dotfiles
+	(setsid nohup vim -Es -i NONE -u ~/.vimrc +'PlugClean!' +'PlugInstall --sync' +qa \
+		</dev/null >~/.cache/dotfiles/vim-plug.log 2>&1 &)
+fi
 
 #Tmux
 update_link ~/.config/tmuxp ~/.tmuxp
