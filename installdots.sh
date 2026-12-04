@@ -60,6 +60,12 @@ tmux new-session -d -s vundle 'vim +PluginClean +PluginInstall +qall'
 #Tmux
 update_link ~/.config/tmuxp ~/.tmuxp
 update_link ~/.config/tmux/tmux.conf ~/.tmux.conf
+#tmux.conf and tmuxr use TERM=tmux-256color; older/minimal systems lack the
+#terminfo, so compile it into ~/.terminfo (no sudo, safe unattended)
+if ! infocmp tmux-256color >/dev/null 2>&1; then
+	echo "Installing tmux-256color terminfo into ~/.terminfo"
+	tic -x -o ~/.terminfo ~/.config/tmux/tmux-256color.terminfo
+fi
 
 #Claude Code
 #If Claude Code already created a real ~/.claude (e.g. a new machine), merge its

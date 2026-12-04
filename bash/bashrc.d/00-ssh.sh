@@ -68,7 +68,8 @@ ssh() {
 
 	if [[ -v TMUX ]]; then
 		tmux rename-window "ssh: $(echo $* | rev | cut -d ' ' -f1 | rev | cut -d . -f 1)"
-		ssh_connect "$@"
+		# Remote hosts may not have tmux-256color terminfo; screen-256color is universal
+		TERM=screen-256color ssh_connect "$@"
 		tmux set-window-option automatic-rename "on" 1>/dev/null
 	else
 		ssh_connect "$@"
