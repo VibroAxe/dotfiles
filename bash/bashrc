@@ -112,8 +112,8 @@ if [ "$TERM" != "dumb" ]; then
     alias vdir='ls --color=auto --format=long'
 fi
 
-#add pip local to path
-PATH="$PATH:$HOME/.local/bin"
+#add pip local to path (only if not already present, so nested shells don't duplicate it)
+case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) PATH="$PATH:$HOME/.local/bin" ;; esac
 export PATH
 
 ####################################################

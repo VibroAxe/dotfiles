@@ -2,13 +2,14 @@
 # if running bash
 
 # set PATH so it includes user's private bin if it exists
+# (only if not already present, so nested login shells don't duplicate it)
 if [ -d "$HOME/bin" ] ; then
-    PATH="$HOME/bin:$PATH"
+    case ":$PATH:" in *":$HOME/bin:"*) ;; *) PATH="$HOME/bin:$PATH" ;; esac
 fi
 
 # set PATH so it includes user's private scripts if it exists
 if [ -d "$HOME/scripts" ] ; then
-    PATH="$HOME/scripts:$PATH"
+    case ":$PATH:" in *":$HOME/scripts:"*) ;; *) PATH="$HOME/scripts:$PATH" ;; esac
 fi
 
 # This file is sourced by bash for login shells.  The following line
