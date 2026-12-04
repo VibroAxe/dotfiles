@@ -2,9 +2,16 @@ IgnoreUnknown ProxyJump,Include
 Include config.local
 Include config.d/*
 
+# Agent forwarding is opt-in: each host/domain in config.d sets it.
+# Bare names (`ssh portal`) resolve via the search domains, so forward only if
+# every search domain is ours (see trusted-search-domains); not on other networks.
+# (SSH uses the first value it finds, so this must come before Host *.)
+Match host "*,!*.*" exec "~/.config/ssh/trusted-search-domains"
+	ForwardAgent yes
+
 Host *
   HashKnownHosts no
-	ForwardAgent yes
+	ForwardAgent no
 	ExitOnForwardFailure yes
   ServerAliveInterval 300
 	ServerAliveCountMax 3

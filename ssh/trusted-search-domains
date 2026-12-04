@@ -1,0 +1,28 @@
+#!/bin/sh
+# Used by ~/.ssh/config: `Match host "*,!*.*" exec ...` to decide whether to
+# forward the agent to a bare hostname (e.g. `ssh portal`).
+#
+# A bare name is resolved via the resolver's search domains, so it is only
+# "ours" if EVERY search domain is one of ours (or a subdomain of one).
+# With no search domain at all, a bare name can only resolve locally
+# (/etc/hosts, mDNS etc.), so that counts as ours too.
+# Exits 0 if trusted, 1 otherwise, so on someone else's network bare names
+# don't get the agent.
+
+TRUSTED="event.liab event.local tnnt.co.uk overview-uk.local pascall.local"
+RESOLV_CONF=${TRUSTED_RESOLV_CONF:-/etc/resolv.conf}
+
+domains=$(awk '$1 == "search" || $1 == "domain" { for (i = 2; i <= NF; i++) print $i }' "$RESOLV_CONF" 2>/dev/null)
+[ -n "$domains" ] || exit 0    # no search domain: fully local
+
+for d in $domains; do
+	d=${d%.}    # tolerate a trailing dot
+	ok=1
+	for t in $TRUSTED; do
+		case "$d" in
+			"$t"|*".$t") ok=0; break ;;
+		esac
+	done
+	[ $ok -eq 0 ] || exit 1
+done
+exit 0

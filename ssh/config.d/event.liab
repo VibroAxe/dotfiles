@@ -1,4 +1,5 @@
 Host rcbastion pibastion.event.liab
+	ForwardAgent yes
 	ProxyJump vibs@bastion.liab.org.uk
 	User vibs
 	Hostname localhost
@@ -18,11 +19,13 @@ Host *.event.liab !bastion.event.liab
 
 
 Host bastion.liab.org.uk
+	ForwardAgent yes
 	ControlMaster true
 	Hostname bastion.liab.org.uk
 	User vibs
 
 Host specbastion
+	ForwardAgent yes
 	Hostname bastion.liab.org.uk
 
 Host bastion.event.local
@@ -32,5 +35,6 @@ Host bastion.event.local
 	ControlMaster true
 
 Host mintcache
+	ForwardAgent yes
 	Hostname lancache.event.liab
 	User stratlan
