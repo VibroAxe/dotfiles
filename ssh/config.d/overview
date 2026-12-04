@@ -9,7 +9,7 @@ host ovtestdhcp 192.168.155.1
   User ovadmin
 
 #Default to nvidia for the test network. Odds are this is an advise device
-host 192.168.155.* podview-*
+host 192.168.155.* podview-* prodpod
 	User advisor
 	ControlMaster auto
 	ControlPersist 10m
@@ -17,5 +17,5 @@ host 192.168.155.* podview-*
 	ForwardAgent yes
 
 host 192.168.155.31 prodpod
-	host 192.168.155.31
+	HostName 192.168.155.31
 	StrictHostKeyChecking no
