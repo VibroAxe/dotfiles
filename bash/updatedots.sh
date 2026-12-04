@@ -8,7 +8,7 @@
 DOTS_RESUME=0
 [ "$1" = "--resume" ] && DOTS_RESUME=1
 
-pushd ~/.config > /dev/null
+pushd ~/.config > /dev/null || exit 1
 
 #Inform the user of any unstaged/published changes
 err=0
@@ -32,7 +32,7 @@ if ! git diff-index --cached --quiet --ignore-submodules HEAD --
         err=1
     fi
 
-if [ $(git rev-list HEAD@{upstream}..HEAD | wc -l) != "0" ]
+if [ "$(git rev-list '@{upstream}..HEAD' 2>/dev/null | wc -l)" != "0" ]
 	then
         if [ $err = 0 ]
         then
@@ -141,6 +141,7 @@ if (( do_check )); then
 		echo $(( now + DOTS_RETRY_INTERVAL )) > "$DOTS_STAMP"
 		echo -e >&2 "Couldn't reach github to check for dotfile updates (will retry in $(( DOTS_RETRY_INTERVAL / 60 )) min, or run 'dots-update')\n"
 	elif ! upstream=$(git rev-parse -q --verify '@{upstream}'); then
+		# shellcheck disable=SC2088 # literal ~ in a message
 		echo >&2 "~/.config has no upstream branch, not updating"
 		upstream=""
 	fi
@@ -177,4 +178,4 @@ if (( do_check )); then
 	fi
 fi
 
-popd > /dev/null
+popd > /dev/null || exit 1

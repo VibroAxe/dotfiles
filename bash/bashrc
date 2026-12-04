@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # /etc/skel/.bashrc
 #
 # This file is sourced by all *interactive* bash shells on startup,
@@ -42,19 +43,26 @@ function update-env-forwarding
 trap 'preexec_invoke_exec' DEBUG
 
 function command_not_found_handle {
+	local cmd=$1 alt
+	# foo -> foo.exe anywhere on PATH (Windows tools under WSL).
+	# type -P is a builtin, and quoting copes with "/mnt/c/Program Files/..."
+	if alt=$(type -P "$cmd.exe"); then
+		echo >&2 "Found alternative $cmd.exe, executing"
+		shift
+		"$alt" "$@"
+		return
+	fi
+	# foo -> foo.sh, but only from my scripts dir or the current directory
+	for alt in "$HOME/scripts/$cmd.sh" "./$cmd.sh"; do
+		if [ -f "$alt" ] && [ -x "$alt" ]; then
+			echo >&2 "Found alternative $alt, executing"
+			shift
+			"$alt" "$@"
+			return
+		fi
+	done
 	# check because c-n-f could've been removed in the meantime
-
-	if [ `which "$1.exe"` ]; then
-		echo "Found alternative $1.exe, executing"
-		exe="$1.exe"
-		shift;
-		$exe "$@"
-	elif [ `which "$1.sh"` ]; then
-		echo "Found alternative $1.sh, executing"
-		script="$1.sh"
-		shift;
-		$script "$@"
-	elif [ -x /usr/lib/command-not-found ]; then
+	if [ -x /usr/lib/command-not-found ]; then
 		/usr/lib/command-not-found -- "$1"
 		return $?
 	elif [ -x /usr/share/command-not-found/command-not-found ]; then
@@ -80,15 +88,18 @@ fi
 
 #Load custom PS1, this should look at using magicline
 if [ -f ~/.config/liquidprompt/liquidprompt/liquidprompt ]; then
+	# shellcheck source=/dev/null
 	source ~/.config/liquidprompt/liquidprompt/liquidprompt
 else
 	PS1='\[\033[01;32m\]\u@\h\[\033[01;34m\] \w\[\033[01;33m\]$(__git_ps1)\[\033[01;34m\] \$\[\033[00m\] '
-	source $HOME/.config/bash/git-prompt.sh
+	# shellcheck source=/dev/null # third-party, not linted
+	source "$HOME/.config/bash/git-prompt.sh"
 fi
 
 
 #Source bash completion engine
 if ! shopt -oq posix; then
+  # shellcheck source=/dev/null
   if [ -f /usr/share/bash-completion/bash_completion ]; then
     . /usr/share/bash-completion/bash_completion
   elif [ -f /etc/bash_completion ]; then
@@ -106,7 +117,7 @@ if [ "$TERM" != "dumb" ]; then
     for f in "$HOME/.dir_colors" "$HOME/.dircolors"; do
         [ -e "$f" ] && DIR_COLORS="$f" && break
     done
-    eval "$(dircolors -b $DIR_COLORS)"
+    eval "$(dircolors -b ${DIR_COLORS:+"$DIR_COLORS"})"
     alias ls='ls --color=auto'
     alias dir='ls --color=auto --format=vertical'
     alias vdir='ls --color=auto --format=long'
@@ -131,7 +142,8 @@ export PATH
 # Load all commands in bashrc.d                   #
 ####################################################
 
-for f in ~/.config/bash/bashrc.d/*; do source $f; done
+# shellcheck source=/dev/null
+for f in ~/.config/bash/bashrc.d/*; do source "$f"; done
 
 ####################################################
 # Default Aliases                                  #
@@ -149,6 +161,7 @@ alias cls='reset'
 # Load the bash.local if it exists                 #
 ####################################################
 
+# shellcheck source=/dev/null
 [[ -f ~/.config/bash/local ]] && source ~/.config/bash/local
 
 

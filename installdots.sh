@@ -30,7 +30,8 @@ function update_link() {
 		[ "$(readlink "$t")" = "$s" ] && return
 		unlink "$t"
 	elif [ -e "$t" ]; then
-		local bak="$t.bak.$(date +%Y%m%d%H%M%S)"
+		local bak
+		bak="$t.bak.$(date +%Y%m%d%H%M%S)"
 		echo "$t already exists, backing up to $bak"
 		mv "$t" "$bak"
 	fi
@@ -38,7 +39,7 @@ function update_link() {
 	ln -s "$s" "$t"
 }
 
-cd ~
+cd ~ || exit 1
 
 # Fix any regressions
 [[ -f ~/.config/bash/bashrc.d/local ]] && echo "Moving bashrc.d/local to new home" && mv ~/.config/bash/bashrc.d/local ~/.config/bash/local
@@ -87,6 +88,7 @@ update_link ~/.config/claude ~/.claude
 #Skipped in Codespaces, where GitHub provides the identity.
 if [[ "$USER" != "codespace" ]]; then
 	touch ~/.gitconfig
+	# shellcheck disable=SC2088 # literal ~: matching the text in ~/.gitconfig
 	if ! git config --global --get-all include.path | grep -qxF "~/.config/git/identity"; then
 		echo "Including ~/.config/git/identity from ~/.gitconfig"
 		{ printf '[include]\n\tpath = ~/.config/git/identity\n'; cat ~/.gitconfig; } > ~/.gitconfig.new

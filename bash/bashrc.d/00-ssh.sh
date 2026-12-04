@@ -40,7 +40,7 @@ mkdir -p ~/.ssh/sock
 # ssh-agent configuration
 if [ -n "${SSH_AUTH_SOCK:-}" ] && [ "$SSH_AUTH_SOCK" != "$SSH_AUTH_SOCK_FILE" ]; then
 	# Using existing SSH_AUTH_SOCK (probably forwarded by ssh)
-	echo Remapping existing SSH_AUTH_SOCK to $SSH_AUTH_SOCK_FILE
+	echo "Remapping existing SSH_AUTH_SOCK to $SSH_AUTH_SOCK_FILE"
 	if [[ -S "$SSH_AUTH_SOCK" && ! -h "$SSH_AUTH_SOCK" ]]; then
 		ln -sf "$SSH_AUTH_SOCK" "$SSH_AUTH_SOCK_FILE";
 	fi
@@ -67,7 +67,7 @@ fi
 ssh() {
 
 	if [[ -v TMUX ]]; then
-		tmux rename-window "ssh: $(echo $* | rev | cut -d ' ' -f1 | rev | cut -d . -f 1)"
+		tmux rename-window "ssh: $(echo "$*" | rev | cut -d ' ' -f1 | rev | cut -d . -f 1)"
 		# Remote hosts may not have tmux-256color terminfo; screen-256color is universal
 		TERM=screen-256color ssh_connect "$@"
 		tmux set-window-option automatic-rename "on" 1>/dev/null
@@ -88,6 +88,7 @@ load-ssh-keys() {
 		# We can only add ssh keys on local ssh agents
 		ssh-add
 		usb_keys=$(find /mnt/ -maxdepth 3 -name "id_[a-z,0-9]*" -not -name "id_*.pub" 2>/dev/null)
+		# shellcheck disable=SC2086 # deliberately split into one argument per key
 		[ -n "$usb_keys" ] && ssh-add $usb_keys
 	fi
 }

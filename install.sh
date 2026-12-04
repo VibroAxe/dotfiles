@@ -7,6 +7,7 @@ fi
 
 # Only Debian/Ubuntu (and derivatives) are supported
 if [ -f /etc/os-release ]; then
+    # shellcheck source=/dev/null
     . /etc/os-release
     OS=$NAME
     VER=$VERSION_ID
@@ -26,7 +27,7 @@ fi
 echo "Detected OS: $OS @ $VER"
 
 # If we aren't checked out to ~/.config then create some links
-if [[ ! "$(dirname $(readlink -f $0))" == "$(readlink -f ~/.config)"* ]]; then
+if [[ ! "$(dirname "$(readlink -f "$0")")" == "$(readlink -f ~/.config)"* ]]; then
 	confmove=0
 	confbak=~/.config.pre-dotfiles.$(date +%Y%m%d%H%M%S)
 	if [ -d ~/.config ]; then
@@ -74,17 +75,12 @@ if grep -qE "(microsoft)" /proc/version &> /dev/null ; then
 	git config --global gpg.program gpg.exe
 fi
 
-#liquid prompt
-which acpi
-if [ $? -eq 1 ]; then
-	if [[ "$CODESPACES" != "true" ]]; then 
-		read -p "Couldn't find acpi command, install? [Yn]" choice
-		choice=${choice:-y}
-		choice=`echo "$choice" | tr '[:upper:]' '[:lower:]'`
-		if [[ $choice == "y" ]]; then
-			sudo apt install acpi -y
-		fi
-  	fi
+#liquid prompt (battery display)
+if ! command -v acpi >/dev/null && [[ "$CODESPACES" != "true" ]]; then
+	read -r -p "Couldn't find acpi command, install? [Yn] " choice
+	if [[ "${choice:-y}" =~ ^[Yy] ]]; then
+		sudo apt-get install -y acpi
+	fi
 fi
 
 #Git settings and identity live in ~/.config/git (set up by installdots.sh)
@@ -96,9 +92,7 @@ echo "870B0F17FCC20B51013482AD40B6BA8C883A7FF2:6:" | "${GPG:-gpg}" --import-owne
 
 #Clone scripts and install
 git clone https://github.com/VibroAxe/scripts.git ~/scripts
-pushd ~/scripts
-git remote set-url origin --push git@github.com:VibroAxe/scripts.git
-popd
+git -C ~/scripts remote set-url origin --push git@github.com:VibroAxe/scripts.git
 
 #Finally install and link the dotfiles 
 echo Installing Dots
