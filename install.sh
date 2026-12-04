@@ -61,7 +61,7 @@ fi
 
 # Assume debian/ubuntu and install tmux-next
 sudo apt update
-sudo apt-get install -y sudo vim python3-pip
+sudo apt-get install -y sudo vim python3-pip jq
 
 if [[ "$OS" == "Debian GNU/Linux" ]]; then
 	if [[ "$VERSION" == "8 (jessie)" ]]; then

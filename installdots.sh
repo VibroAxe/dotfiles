@@ -61,6 +61,19 @@ tmux new-session -d -s vundle 'vim +PluginClean +PluginInstall +qall'
 update_link ~/.config/tmuxp ~/.tmuxp
 update_link ~/.config/tmux/tmux.conf ~/.tmux.conf
 
+#Claude Code
+#If Claude Code already created a real ~/.claude (e.g. a new machine), merge its
+#contents in without overwriting tracked config, and keep the original as a backup
+#rather than letting update_link delete it (it holds credentials and history)
+mkdir -p ~/.config/claude
+if [ -d ~/.claude ] && [ ! -L ~/.claude ]; then
+	claude_backup=~/.claude.pre-dotfiles.$(date +%Y%m%d%H%M%S)
+	echo "Migrating existing ~/.claude into ~/.config/claude (original kept at $claude_backup)"
+	cp -a -n ~/.claude/. ~/.config/claude/ 2>/dev/null || true
+	mv ~/.claude "$claude_backup"
+fi
+update_link ~/.config/claude ~/.claude
+
 #ssh
 #Check .ssh exists
 mkdir -p ~/.ssh

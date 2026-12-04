@@ -36,6 +36,10 @@ Functionality for nested tmuxs (depth of one)
 * `<prefix>`>`C-d`>`|` Duplicates pane into vertical split
 * `<prefix>s` Syncronises all panes
 
+### claude
+`~/.claude` (Claude Code) is linked to `~/.config/claude` by `installdots.sh`. An existing `~/.claude` is merged in and backed up to `~/.claude.pre-dotfiles.<timestamp>`.
+`claude/.gitignore` is an allowlist: only `settings.json`, `CLAUDE.md`, `keybindings.json`, `agents/`, `commands/`, `hooks/`, `output-styles/` and `skills/` are tracked. Credentials, history and transcripts stay local. Use `git add -f` in there only if you're sure.
+
 ### dotvim
 Losely based on initial work from https://github.com/leepa/dotvim
 

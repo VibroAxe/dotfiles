@@ -1,0 +1,16 @@
+# ~/.claude is linked here by installdots.sh.
+# Allowlist: only hand-written config is tracked. Everything else in this
+# directory is credentials, session transcripts, history, caches or
+# server-synced content and must NEVER be committed (this repo is public).
+/*
+!/.gitignore
+!/settings.json
+!/CLAUDE.md
+!/keybindings.json
+!/agents/
+!/commands/
+!/hooks/
+!/output-styles/
+!/skills/
+# Skills synced from claude.ai are managed by the server
+/skills/synced/
