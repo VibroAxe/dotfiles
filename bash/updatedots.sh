@@ -56,6 +56,13 @@ if [ $err -ne 0 ]
 DOTS_SIGNING_KEY=870B0F17FCC20B51013482AD40B6BA8C883A7FF2
 DOTS_CONFIRM_TIMEOUT=${DOTS_CONFIRM_TIMEOUT:-5}
 
+# Only check github at most this often (seconds); after a failed fetch
+# (offline, blocked) retry sooner. `dots-update` always checks.
+DOTS_CHECK_INTERVAL=${DOTS_CHECK_INTERVAL:-3600}
+DOTS_RETRY_INTERVAL=${DOTS_RETRY_INTERVAL:-300}
+DOTS_FETCH_TIMEOUT=${DOTS_FETCH_TIMEOUT:-5}
+DOTS_STAMP=${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/next-update-check
+
 # Print "STATUS<TAB>description" for each commit in $1 not signed by my key
 untrusted_commits() {
 	local st fp rest why
@@ -104,10 +111,35 @@ confirm_untrusted() {
 	done
 }
 
-if ([ "$USER" = "codespace" ] || timeout 1 ping -q -w1 -c1 google.com &>/dev/null); then
+# Is a check due? The stamp holds the epoch time of the next check.
+printf -v now '%(%s)T' -1
+next_check=0
+[ -r "$DOTS_STAMP" ] && read -r next_check < "$DOTS_STAMP"
+[[ "$next_check" =~ ^[0-9]+$ ]] || next_check=0
+
+do_check=$DOTS_RESUME
+if (( ! do_check && now >= next_check )); then
+	# Only one shell checks: shells opened together (e.g. several tmux panes)
+	# that can't get the lock skip straight away. The lock is held until exit.
+	[ -d "${DOTS_STAMP%/*}" ] || mkdir -p "${DOTS_STAMP%/*}"
+	exec 9>> "$DOTS_STAMP.lock"
+	if flock -n 9; then
+		# Re-read: another shell may have just finished a check
+		next_check=0
+		[ -r "$DOTS_STAMP" ] && read -r next_check < "$DOTS_STAMP"
+		[[ "$next_check" =~ ^[0-9]+$ ]] || next_check=0
+		(( now >= next_check )) && do_check=1
+	fi
+fi
+
+if (( do_check )); then
+	[ -d "${DOTS_STAMP%/*}" ] || mkdir -p "${DOTS_STAMP%/*}"
+	echo $(( now + DOTS_CHECK_INTERVAL )) > "$DOTS_STAMP"
+
 	upstream=""
-	if ! git fetch -q 2>/dev/null; then
-		echo >&2 "Couldn't fetch dotfiles from github"
+	if ! GIT_TERMINAL_PROMPT=0 timeout "$DOTS_FETCH_TIMEOUT" git fetch -q 2>/dev/null; then
+		echo $(( now + DOTS_RETRY_INTERVAL )) > "$DOTS_STAMP"
+		echo -e >&2 "Couldn't reach github to check for dotfile updates (will retry in $(( DOTS_RETRY_INTERVAL / 60 )) min, or run 'dots-update')\n"
 	elif ! upstream=$(git rev-parse -q --verify '@{upstream}'); then
 		echo >&2 "~/.config has no upstream branch, not updating"
 		upstream=""
@@ -143,8 +175,6 @@ if ([ "$USER" = "codespace" ] || timeout 1 ping -q -w1 -c1 google.com &>/dev/nul
 			fi
 		fi
 	fi
-else
-	echo -e >&2 "No network, couldn't update dotfiles from github\n"
 fi
 
 popd > /dev/null
