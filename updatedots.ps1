@@ -10,8 +10,9 @@ Fetches the clone's upstream branch, and fast-forwards to it if every new
 commit is signed by my YubiKey key, then runs install.ps1.
 
 Other commits (unsigned, GitHub web editor, another key) need a yes: a dialog
-lists them: Yes installs, No shows the changes, Cancel is "not now". It
-says "not now" by itself after 10 minutes. An update you said no to isn't asked about again
+lists them, with Install them / Show changes / Not now. It stays on top but
+never takes keyboard focus, so only a click answers it, and it says "not now"
+by itself after 10 minutes. An update you said no to isn't asked about again
 until it changes; run with -Review to look at it again. A commit with a bad
 (tampered) signature is never installed.
 
@@ -131,8 +132,7 @@ function Show-Changes([string]$Range) {
 }
 
 # Asks whether to install the commits in $Range; $true to install.
-# Console with -Review (no time limit); otherwise a dialog that says no by
-# itself after $AskTimeoutSeconds, until "Show changes" is chosen.
+# Console with -Review (no time limit); otherwise Show-UpdateDialog.
 function Confirm-Untrusted([string]$Range, [string[]]$Listed) {
     $list = ($Listed | Select-Object -First 15) -join "`n"
     if ($Listed.Count -gt 15) { $list += "`n... and $($Listed.Count - 15) more" }
@@ -146,20 +146,103 @@ function Confirm-Untrusted([string]$Range, [string[]]$Listed) {
             }
         }
     }
-    $shell = New-Object -ComObject WScript.Shell
-    $timeout = $AskTimeoutSeconds
-    while ($true) {
-        $text = "The dotfiles update in ~/.config has commits not signed by your key:`n`n$list`n`n" +
-            'Yes: install them.   No: show the changes first.   Cancel: not now.'
-        if ($timeout) { $text += "`n`n(Not now, by itself, in $([int]($timeout / 60)) minutes.)" }
-        # 3 = Yes/No/Cancel, 48 = warning icon, 512 = Cancel is the default, 4096 = on top
-        $choice = $shell.Popup($text, $timeout, $Title, 3 + 48 + 512 + 4096)
-        switch ($choice) {
-            6 { return $true }                        # Yes
-            7 { Show-Changes $Range; $timeout = 0 }   # No: show, then ask again with no time limit
-            default { return $false }                 # Cancel, closed (also 2), or timed out (-1)
+    return Show-UpdateDialog $Range ($list -replace "`n", "`r`n")
+}
+
+# A window that stays on top but never takes keyboard focus, so typing
+# elsewhere can't answer it: only a click on one of its buttons does
+$NoFocusFormCode = @'
+using System.Windows.Forms;
+public class DotfilesNoFocusForm : Form {
+    protected override bool ShowWithoutActivation { get { return true; } }
+    protected override CreateParams CreateParams {
+        get {
+            CreateParams cp = base.CreateParams;
+            cp.ExStyle |= 0x08000000 | 0x00000008;   // WS_EX_NOACTIVATE | WS_EX_TOPMOST
+            return cp;
         }
     }
+}
+'@
+
+# The dialog: Install / Show changes / Not now. "Not now" by itself after
+# $AskTimeoutSeconds, unless "Show changes" was clicked. $true to install.
+function Show-UpdateDialog([string]$Range, [string]$List) {
+    Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+    if (-not ('DotfilesNoFocusForm' -as [type])) {
+        Add-Type -TypeDefinition $NoFocusFormCode -ReferencedAssemblies System.Windows.Forms, System.Drawing
+    }
+    [Windows.Forms.Application]::EnableVisualStyles()
+    $script:DialogInstall = $false
+    $script:DialogRemaining = $AskTimeoutSeconds
+
+    $form = New-Object DotfilesNoFocusForm
+    $form.Text = $Title
+    $form.Font = New-Object Drawing.Font('Segoe UI', 9)
+    $form.FormBorderStyle = 'FixedDialog'
+    $form.MaximizeBox = $false
+    $form.MinimizeBox = $false
+    $form.StartPosition = 'CenterScreen'
+    $form.AutoSize = $true
+    $form.AutoSizeMode = 'GrowAndShrink'
+    $form.Padding = New-Object Windows.Forms.Padding(12)
+
+    $layout = New-Object Windows.Forms.FlowLayoutPanel
+    $layout.FlowDirection = 'TopDown'
+    $layout.AutoSize = $true
+    $layout.WrapContents = $false
+    $form.Controls.Add($layout)
+
+    $message = New-Object Windows.Forms.Label
+    $message.AutoSize = $true
+    $message.MaximumSize = New-Object Drawing.Size(640, 0)
+    $message.UseMnemonic = $false
+    $message.Text = "The dotfiles update in ~/.config has commits not signed by your key:`r`n`r`n$List"
+    $layout.Controls.Add($message)
+
+    $countdown = New-Object Windows.Forms.Label
+    $countdown.AutoSize = $true
+    $countdown.Margin = New-Object Windows.Forms.Padding(3, 12, 3, 3)
+    $layout.Controls.Add($countdown)
+
+    $buttons = New-Object Windows.Forms.FlowLayoutPanel
+    $buttons.AutoSize = $true
+    $buttons.Margin = New-Object Windows.Forms.Padding(0, 12, 0, 0)
+    $layout.Controls.Add($buttons)
+    $install = New-Object Windows.Forms.Button
+    $show = New-Object Windows.Forms.Button
+    $later = New-Object Windows.Forms.Button
+    foreach ($b in @(@($install, 'Install them'), @($show, 'Show changes'), @($later, 'Not now'))) {
+        $b[0].Text = $b[1]
+        $b[0].UseMnemonic = $false   # no Alt+letter shortcuts
+        $b[0].AutoSize = $true
+        $b[0].MinimumSize = New-Object Drawing.Size(110, 30)
+        $buttons.Controls.Add($b[0])
+    }
+
+    $updateCountdown = {
+        $m = [int][Math]::Floor($script:DialogRemaining / 60); $s = $script:DialogRemaining % 60
+        $countdown.Text = 'Not now, by itself, in {0}:{1:00}. Only a click answers this.' -f $m, $s
+    }
+    & $updateCountdown
+    $timer = New-Object Windows.Forms.Timer
+    $timer.Interval = 1000
+    $timer.Add_Tick({
+        $script:DialogRemaining--
+        if ($script:DialogRemaining -le 0) { $timer.Stop(); $form.Close() } else { & $updateCountdown }
+    })
+    $install.Add_Click({ $script:DialogInstall = $true; $timer.Stop(); $form.Close() })
+    $show.Add_Click({
+        $timer.Stop()
+        $countdown.Text = 'No time limit now: choose when you have looked at the changes.'
+        Show-Changes $Range
+    })
+    $later.Add_Click({ $timer.Stop(); $form.Close() })   # also the X button: not now
+
+    $timer.Start()
+    try { [Windows.Forms.Application]::Run($form) }
+    finally { $timer.Dispose(); $form.Dispose() }
+    return $script:DialogInstall
 }
 
 # --- start

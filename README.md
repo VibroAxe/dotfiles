@@ -28,7 +28,7 @@ Needs Git for Windows, Windows OpenSSH (`C:\Windows\System32\OpenSSH`) and Gpg4w
 `updatedots.ps1` is the Windows counterpart of `bash/updatedots.sh`:
 
 * It fetches, and fast-forwards only if every new commit is signed by my key (B2F2…1A2F). It then runs `install.ps1` and shows a notification.
-* If any commit isn't signed by my key, a dialog lists those commits: **Yes** installs them, **No** shows the changes first, and **Cancel** means not now. The dialog says "not now" by itself after 10 minutes. It doesn't ask again about the same update.
+* If any commit isn't signed by my key, a dialog lists those commits, with **Install them**, **Show changes** and **Not now**. The dialog stays on top but never takes keyboard focus, so typing elsewhere can't answer it; only a click can. It says "not now" by itself after 10 minutes, unless you've clicked **Show changes**. It doesn't ask again about the same update.
 * A commit with a bad signature is never installed, and you get a notification.
 * To look at an update again, or to check straight away, run it in a console. There it asks with no time limit, and `d` shows the diff:
 
