@@ -1,10 +1,12 @@
-# Windows entry point (Win32-OpenSSH), for the clone at %USERPROFILE%\.config;
-# the Windows installer (install.ps1, to follow) puts it at ~/.ssh/config.
+# Windows entry point (Win32-OpenSSH), for the clone at %USERPROFILE%\.config.
+# install.ps1 makes ~/.ssh/config a one-line Include of this file (Windows
+# can't symlink without admin rights or Developer Mode).
 # Same as ./config without ./config.posix (no connection sharing over Unix
-# sockets, no sh/sed/nc commands). ~ is %USERPROFILE% here.
+# sockets, no sh/sed/nc commands). ~ is %USERPROFILE% here, and every path is
+# absolute so that ~/.ssh needs nothing but that one-line config.
 # ssh uses the first value it finds, so the order of these Includes matters.
 IgnoreUnknown ProxyJump,Include
 Include ~/.config/ssh/config.local
-Include config.d/*
+Include ~/.config/ssh/config.d/*
 Include ~/.config/ssh/config.windows-only
 Include ~/.config/ssh/config.common
