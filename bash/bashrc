@@ -169,6 +169,10 @@ alias cls='reset'
 # Start tmux if $START_TMUX is set in bash/local   #
 ####################################################
 
-#Start TMUX 
-[[ -n "${START_TMUX}" ]] && [[ ! "$TERM" =~ "screen".* ]] && echo "Autostarting Tmux" && tmuxr
+#Start TMUX, unless already inside tmux/screen: locally $TMUX/$STY is set;
+#over ssh from inside tmux only TERM says so (screen-256color or tmux-256color)
+if [[ -n "${START_TMUX}" && -z "${TMUX}" && -z "${STY}" && ! "$TERM" =~ ^(screen|tmux) ]]; then
+	echo "Autostarting Tmux"
+	tmuxr
+fi
 
