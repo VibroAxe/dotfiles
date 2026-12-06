@@ -16,11 +16,11 @@
 	path = work
 [includeIf "hasconfig:remote.*.url:ssh://git@github.com/[Oo]verview[Ll][Tt][Dd]/**"]
 	path = work
-[includeIf "hasconfig:remote.*.url:git@git.overview.co.uk:*/**"]
+[includeIf "hasconfig:remote.*.url:git@gitlab.overview.co.uk:*/**"]
 	path = work
-[includeIf "hasconfig:remote.*.url:https://git.overview.co.uk/**"]
+[includeIf "hasconfig:remote.*.url:https://gitlab.overview.co.uk/**"]
 	path = work
-[includeIf "hasconfig:remote.*.url:ssh://git@git.overview.co.uk/**"]
+[includeIf "hasconfig:remote.*.url:ssh://git@gitlab.overview.co.uk/**"]
 	path = work
-[includeIf "hasconfig:remote.*.url:ssh://git@git.overview.co.uk:*/**"]
+[includeIf "hasconfig:remote.*.url:ssh://git@gitlab.overview.co.uk:*/**"]
 	path = work
