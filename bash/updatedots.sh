@@ -166,11 +166,21 @@ if (( do_check )); then
 		fi
 		# Merge exactly the commit that was checked, not whatever is upstream now
 		if [ $install -eq 1 ]; then
+			old_head=$(git rev-parse HEAD)
 			if git merge --ff-only -q "$upstream"; then
 				echo "Dotfiles have been updated, reinstalling dots"
 				~/.config/installdots.sh
 				echo "Updated and installed dotfiles"
 				echo "If prerequesites have changed, you may need to run ~/.config/install.sh"
+				# Change log last, so it isn't scrolled away by installdots' output
+				DOTS_CHANGELOG_MAX=${DOTS_CHANGELOG_MAX:-20}
+				changes=$(git rev-list --count "$old_head"..HEAD)
+				echo "Dotfile update installed $changes commit(s):"
+				git log --format='  %h %an: %s' -n "$DOTS_CHANGELOG_MAX" "$old_head"..HEAD
+				if (( changes > DOTS_CHANGELOG_MAX )); then
+					echo "  ... and $(( changes - DOTS_CHANGELOG_MAX )) more: git -C ~/.config log ${old_head:0:7}..HEAD"
+				fi
+				echo
 			else
 				echo >&2 "Couldn't fast-forward ~/.config (local changes or diverged), not updating"
 			fi
