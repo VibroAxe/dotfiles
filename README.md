@@ -6,6 +6,17 @@ My .Config folder
 * git clone git@github.com:VibroAxe/dotfiles.git ~/.config
 * ~/.config/newmachine.sh
 
+## Windows
+Windows uses only the ssh, git and gpg config, from a second clone:
+
+* `git clone git@github.com:VibroAxe/dotfiles.git %USERPROFILE%\.config`
+* A PowerShell installer (`install.ps1`) will follow to link it into place.
+* `ssh/config.windows` is the Windows ssh entry point (`ssh/config` minus the POSIX-only `ssh/config.posix`).
+* `git/config.windows` holds the Windows-only git settings.
+* `.gitattributes` keeps every file LF (`*.ps1` CRLF), whatever `core.autocrlf` is set to.
+
+From WSL, repos under `/mnt/c` (Windows-side checkouts) pick up `git/config.mnt-c` through an `includeIf "gitdir:/mnt/c/"` in `git/config`. It turns off `fileMode`, `trustctime` and `autocrlf` and uses `checkStat = minimal`, so WSL git doesn't report every file as modified. A repo's own `.git/config` still overrides it.
+
 ## Dependencies
 * vim
 * tmux(>2.0) / tmux-next 
