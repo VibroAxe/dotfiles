@@ -2,9 +2,10 @@
 # Windows uses ./config.windows, which skips the POSIX-only parts.
 # ssh uses the first value it finds, so the order of these Includes matters:
 # local overrides, then per-host settings, then the defaults.
-# (Relative paths are relative to ~/.ssh.)
+# (Relative paths are relative to ~/.ssh; config.local is read from here,
+# ~/.config/ssh, and is git-ignored.)
 IgnoreUnknown ProxyJump,Include
-Include config.local
+Include ~/.config/ssh/config.local
 Include config.d/*
 Include ~/.config/ssh/config.posix
 Include ~/.config/ssh/config.common
