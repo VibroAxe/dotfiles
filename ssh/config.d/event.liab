@@ -20,7 +20,6 @@ Host *.event.liab !bastion.event.liab
 
 Host bastion.liab.org.uk
 	ForwardAgent yes
-	ControlMaster true
 	Hostname bastion.liab.org.uk
 	User vibs
 
@@ -34,7 +33,6 @@ Host bastion.event.local
   ForwardAgent yes
 	Hostname bastion.event.liab
 	User vibs
-	ControlMaster true
 
 Host mintcache
 	ForwardAgent yes

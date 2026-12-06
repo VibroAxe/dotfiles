@@ -1,34 +1,10 @@
+# Linux/WSL entry point (linked from ~/.ssh/config by installdots.sh).
+# Windows uses ./config.windows, which skips the POSIX-only parts.
+# ssh uses the first value it finds, so the order of these Includes matters:
+# local overrides, then per-host settings, then the defaults.
+# (Relative paths are relative to ~/.ssh.)
 IgnoreUnknown ProxyJump,Include
 Include config.local
 Include config.d/*
-
-# Agent forwarding is opt-in: each host/domain in config.d sets it.
-# Bare names (`ssh portal`) resolve via the search domains, so forward only if
-# every search domain is ours (see trusted-search-domains); not on other networks.
-# (SSH uses the first value it finds, so this must come before Host *.)
-Match host "*,!*.*" exec "~/.config/ssh/trusted-search-domains"
-	ForwardAgent yes
-
-Host *
-  HashKnownHosts no
-	ForwardAgent no
-	ExitOnForwardFailure yes
-  ServerAliveInterval 300
-	ServerAliveCountMax 3
-	ControlMaster auto
-	ControlPersist 1m
-	Controlpath ~/.ssh/sock/ssh-%r@%h:%p.sock
-
-
-host virt-*
-	user root
-
-host *.thesmarter.house
-  ForwardAgent Yes
-  LocalForward 8080 localhost:8080
-  LocalForward 8081 localhost:80
-  LocalForward 8443 localhost:443
-
-Host *+*
-  ProxyCommand ssh $(echo %h | sed 's/+[^+]*$//;s/\([^+%%]*\)%%\([^+]*\)$/\2 -l \1/;s/:/ -p /') exec nc -w1 $(echo %h | sed 's/^.*+//;/:/!s/$/ %p/;s/:/ /')
-
+Include ~/.config/ssh/config.posix
+Include ~/.config/ssh/config.common

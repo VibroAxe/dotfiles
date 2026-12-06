@@ -1,0 +1,68 @@
+# POSIX-only ssh settings (Linux/WSL): connection sharing over Unix sockets,
+# and commands that need sh/sed/nc. Included by ./config only; Windows
+# (./config.windows) skips this file.
+# Included after config.d and before config.common: ssh uses the first value
+# it finds, so per-host values here still beat the Host * defaults below.
+
+# Per-host connection sharing (the hosts are defined in config.d)
+
+# config.d/event.liab
+Host bastion.liab.org.uk
+	ControlMaster true
+Host bastion.event.local
+	ControlMaster true
+
+# config.d/overview
+host pod*
+	ControlMaster auto
+	ControlPersist 10m
+	Controlpath ~/.ssh/sock/ssh-%r@%h:%p.sock
+host 192.168.155.* podview-* prodpod
+	ControlMaster auto
+	ControlPersist 10m
+	Controlpath ~/.ssh/sock/ssh-%r@%h:%p.sock
+
+# config.d/pascall.local
+host bastion.pascall.local
+	ControlMaster auto
+	ControlPersist 10m
+	Controlpath ~/.ssh/sock/ssh-%r@%h:%p.sock
+
+# config.d/smartie
+host smartie.thegarrison.eu
+	ControlMaster auto
+	ControlPersist 10m
+	Controlpath ~/.ssh/sock/ssh-%r@smartie.thegarrison.eu:%p.sock
+host smartie.tnnt.co.uk
+	ControlMaster auto
+	ControlPersist 10m
+	Controlpath ~/.ssh/sock/ssh-%r@smartie.tnnt.co.uk:%p.sock
+
+# config.d/thegarrison.eu
+host thegarrison.eu www.thegarrion.eu
+	ControlMaster auto
+	ControlPersist 10m
+	Controlpath ~/.ssh/sock/ssh-%r@%h:%p.sock
+
+# config.d/tnnt.co.uk
+host bastion.tnnt.co.uk
+	ControlMaster auto
+	ControlPersist 10m
+	Controlpath ~/.ssh/sock/ssh-%r@%h:%p.sock
+
+# Agent forwarding is opt-in: each host/domain in config.d sets it.
+# Bare names (`ssh portal`) resolve via the search domains, so forward only if
+# every search domain is ours (see trusted-search-domains); not on other networks.
+# (Must come before the Host * in config.common, which turns forwarding off.)
+Match host "*,!*.*" exec "~/.config/ssh/trusted-search-domains"
+	ForwardAgent yes
+
+# Connection sharing defaults for every other host
+Host *
+	ControlMaster auto
+	ControlPersist 1m
+	Controlpath ~/.ssh/sock/ssh-%r@%h:%p.sock
+
+# user%host+jump:port chains through jump hosts (needs sh, sed and nc)
+Host *+*
+  ProxyCommand ssh $(echo %h | sed 's/+[^+]*$//;s/\([^+%%]*\)%%\([^+]*\)$/\2 -l \1/;s/:/ -p /') exec nc -w1 $(echo %h | sed 's/^.*+//;/:/!s/$/ %p/;s/:/ /')

@@ -123,7 +123,9 @@ git -C ~/.config config core.hooksPath .githooks
 #Check .ssh exists
 mkdir -p ~/.ssh
 #override ssh config checkout
-chmod 600 ~/.config/ssh/config
+#(config.posix and config.common are included from config via ~/.config, so
+#they need no links of their own)
+chmod 600 ~/.config/ssh/config ~/.config/ssh/config.posix ~/.config/ssh/config.common
 [ -f ~/.config/ssh/config.local ] && chmod 600 ~/.config/ssh/config.local
 chmod 600 ~/.config/ssh/config.d/*
 #link files

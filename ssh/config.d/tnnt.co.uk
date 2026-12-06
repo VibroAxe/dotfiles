@@ -5,9 +5,6 @@ host genesis genesis.tnnt.co.uk
 host bastion.tnnt.co.uk
 	HostName bastion.tnnt.co.uk
 	ForwardAgent yes
-	ControlMaster auto
-	ControlPersist 10m
-	Controlpath ~/.ssh/sock/ssh-%r@%h:%p.sock
 
 host web.macrolevel.co.uk www.macrolevel.co.uk web www
 	HostName www.macrolevel.co.uk
