@@ -17,7 +17,9 @@ it does is logged to install.log next to this script.
  2. git: the top of ~/.gitconfig includes git/identity then git/config.windows
     (git reads git/config by itself). Settings in ~/.gitconfig that only repeat
     what those files set are removed; real per-machine overrides are kept.
- 3. git: this repo uses its tracked hooks (core.hooksPath = .githooks).
+ 3. git: this repo uses its tracked hooks (core.hooksPath = .githooks), and
+    ShellCheck, which the pre-commit hook runs, is installed for this user
+    with winget if it is missing.
  4. git: lists repos under your home folder whose working tree has CRLF files
     that are LF in the repo. With -FixLineEndings, checks those files out
     again as LF, only in repos with nothing uncommitted.
@@ -33,6 +35,9 @@ it does is logged to install.log next to this script.
 .PARAMETER FixLineEndings
 Step 4: check out again the CRLF files of clean repos, as LF.
 
+.PARAMETER SkipShellCheck
+Step 3: don't install ShellCheck.
+
 .PARAMETER SkipYkTouchNotifier
 Step 8: don't install yk-touch-notifier-windows.
 
@@ -42,6 +47,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File $HOME\.config\install.ps1 -W
 [CmdletBinding(SupportsShouldProcess)]
 param(
     [switch]$FixLineEndings,
+    [switch]$SkipShellCheck,
     [switch]$SkipYkTouchNotifier
 )
 Set-StrictMode -Version 2
@@ -291,9 +297,43 @@ Invoke-Step 'git: hooks for this repo' {
     elseif (Approve-Change $Repo 'Set core.hooksPath = .githooks') {
         $null = Invoke-Program $Git @('-C', $Repo, 'config', 'core.hooksPath', '.githooks')
     }
-    if (-not (Get-Command shellcheck -ErrorAction SilentlyContinue)) {
-        Write-Log 'shellcheck is not on PATH: the pre-commit hook will skip ShellCheck (run commits that touch shell scripts from WSL)'
+}
+
+# shellcheck.exe on PATH, or on the saved PATH (installed since this session
+# started); $null if neither
+function Find-ShellCheck {
+    $cmd = Get-Command shellcheck.exe -ErrorAction SilentlyContinue
+    if ($cmd) { return $cmd.Source }
+    foreach ($scope in 'User', 'Machine') {
+        foreach ($dir in ([Environment]::GetEnvironmentVariable('PATH', $scope) -split ';')) {
+            if (-not $dir) { continue }
+            $exe = Join-Path ([Environment]::ExpandEnvironmentVariables($dir)) 'shellcheck.exe'
+            if (Test-Path -LiteralPath $exe) { return $exe }
+        }
     }
+    return $null
+}
+
+Invoke-Step 'ShellCheck for the pre-commit hook' {
+    if ($SkipShellCheck) { Write-Log 'Skipped (-SkipShellCheck)'; return }
+    $sc = Find-ShellCheck
+    if ($sc) {
+        $version = (@(Invoke-Program $sc @('--version')) -match '^version:') -join '' -replace '^version:\s*', ''
+        Write-Log "ShellCheck $version is installed: $sc"
+        return
+    }
+    $winget = Get-Command winget.exe -ErrorAction SilentlyContinue
+    if (-not $winget) {
+        Write-Log 'ShellCheck is missing and winget is not available: the pre-commit hook will skip ShellCheck' 'WARN'
+        return
+    }
+    if (-not (Approve-Change 'koalaman.shellcheck' 'Install ShellCheck for this user with winget')) { return }
+    $out = @(Invoke-Program $winget.Source @('install', '--id', 'koalaman.shellcheck', '--exact', '--scope', 'user',
+        '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity'))
+    $out | Where-Object { $_ -match '\w' } | ForEach-Object { Write-Log "  $_" }
+    if ($LASTEXITCODE) { throw "winget install koalaman.shellcheck exited with $LASTEXITCODE" }
+    if (Find-ShellCheck) { Write-Log 'ShellCheck installed: open a new terminal (or restart apps) so git picks up the new PATH' }
+    else { Write-Log 'winget says ShellCheck installed, but shellcheck.exe is not on the user PATH' 'WARN' }
 }
 
 # --- 4. line endings
