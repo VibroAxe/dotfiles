@@ -12,5 +12,7 @@
 !/hooks/
 !/output-styles/
 !/skills/
-# Skills synced from claude.ai are managed by the server
+# Skills synced from claude.ai are managed by the server, as are its
+# working folders (.trash etc.); only hand-written skills are tracked
 /skills/synced/
+/skills/.*/
