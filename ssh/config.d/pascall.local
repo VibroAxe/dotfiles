@@ -8,5 +8,4 @@ host bastion.pascall.local
 host *.pascall.local !bastion.pascall.local
   ForwardAgent yes
   ProxyJump bastion.pascall.local
-  ProxyCommand ssh -W %h:%p bastion.pascall.local
 

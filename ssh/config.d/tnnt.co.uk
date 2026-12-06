@@ -20,7 +20,6 @@ host smarthome.tnnt.co.uk smarthome
 host *.tnnt.co.uk !bastion.tnnt.co.uk !smartie.tnnt.co.uk !cbastion.tnnt.co.uk
   ForwardAgent yes
   ProxyJump bastion.tnnt.co.uk
-  ProxyCommand ssh -W %h:%p bastion.tnnt.co.uk
 
 host lysmarine.tnnt.co.uk
 	user user

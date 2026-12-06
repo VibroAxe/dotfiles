@@ -15,7 +15,6 @@ Host bastion.event.liab
 Host *.event.liab !bastion.event.liab
   ForwardAgent yes
   ProxyJump bastion.event.liab
-  ProxyCommand ssh -W %h:%p bastion.event.liab
 
 
 Host bastion.liab.org.uk

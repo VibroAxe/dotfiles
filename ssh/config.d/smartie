@@ -4,7 +4,7 @@ host smartie.thegarrison.eu
 	User pi
 	Port 2223
   ProxyJump vibs@www.thegarrison.eu
-  ProxyCommand ssh -W %h:%p vibs@www.thegarriso.eu
+  ProxyCommand ssh -W %h:%p vibs@www.thegarrison.eu
 	LocalForward 5900 localhost:5900
 	LocalForward 8080 localhost:8080
 	LocalForward 6080 localhost:6080
@@ -17,7 +17,6 @@ host smartie.tnnt.co.uk
 	User pi
 	Port 2223
   ProxyJump vibs@bastion.tnnt.co.uk
-  ProxyCommand ssh -W %h:%p vibs@www.thegarriso.eu
 	LocalForward 5900 localhost:5900
 	LocalForward 8080 localhost:8080
 	LocalForward 6080 localhost:6080
