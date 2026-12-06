@@ -9,11 +9,28 @@ My .Config folder
 ## Windows
 Windows uses only the ssh, git and gpg config, from a second clone:
 
-* `git clone git@github.com:VibroAxe/dotfiles.git %USERPROFILE%\.config`
-* A PowerShell installer (`install.ps1`) will follow to link it into place.
-* `ssh/config.windows` is the Windows ssh entry point: `ssh/config` minus the POSIX-only `ssh/config.posix`, plus `ssh/config.windows-only` (event.liab bare names forward the agent, `User vibs`).
-* `git/config.windows` holds the Windows-only git settings.
-* `.gitattributes` keeps every file LF (`*.ps1` CRLF), whatever `core.autocrlf` is set to.
+```powershell
+git clone git@github.com:VibroAxe/dotfiles.git $HOME\.config
+powershell -NoProfile -ExecutionPolicy Bypass -File $HOME\.config\install.ps1 -WhatIf   # see what it would do
+powershell -NoProfile -ExecutionPolicy Bypass -File $HOME\.config\install.ps1
+```
+
+Needs Git for Windows, Windows OpenSSH (`C:\Windows\System32\OpenSSH`) and Gpg4win (64-bit, `C:\Program Files\GnuPG`). `install.ps1` needs no administrator rights or Developer Mode. It never prompts, and running it again changes nothing that is already right. Before changing a file it copies it to `<file>.pre-dotfiles.<timestamp>`, and before changing ACLs it saves them under `%LOCALAPPDATA%\dotfiles-install`. Everything it does is logged to `install.log` (gitignored). It:
+
+* **ssh**: makes `~/.ssh/config` a one-line `Include ~/.config/ssh/config.windows` (Windows can't symlink without admin rights), and gives `~/.ssh` and `~/.config/ssh` owner-only ACLs (you and SYSTEM), because Win32-OpenSSH rejects config files that others can write.
+* **git**: includes `git/identity` then `git/config.windows` from the top of `~/.gitconfig`, as `installdots.sh` does with `git/identity` and `git/config.linux` on Linux. Settings in `~/.gitconfig` that only repeat the repo are removed. Overrides for one machine stay below the includes and win. It also sets `core.hooksPath` to `.githooks` for this repo.
+* **Line endings**: lists repos under your home folder that have CRLF files that are LF in the repo. `-FixLineEndings` checks those files out again as LF, only in repos with nothing uncommitted.
+* **gpg**: imports the YubiKey card stub (`gpg/yubikey_stub.key`), trusts the key ultimately, makes sure `gpg-agent.conf` has `enable-win32-openssh-support` (so the YubiKey serves ssh through the `openssh-ssh-agent` pipe), and checks `gpg --card-status`. A `gpg-connect-agent /bye` shortcut in the Startup folder starts gpg-agent at sign-in.
+* **ssh-agent**: checks that the Windows `ssh-agent` service is stopped and disabled, because it would hold the pipe. It only reports this: changing the service needs an administrator PowerShell (`Stop-Service ssh-agent; Set-Service ssh-agent -StartupType Disabled`).
+* **yk-touch-notifier-windows**: installs the latest release if it is missing (`-SkipYkTouchNotifier` to skip). It updates itself after that.
+
+The files:
+
+* `ssh/config.windows` is the Windows ssh entry point: `ssh/config` minus the POSIX-only `ssh/config.posix`, plus `ssh/config.windows-only` (event.liab bare names forward the agent, `User vibs`). Its Includes are absolute, so `~/.ssh` needs nothing else.
+* `git/config` holds the shared git settings. Git reads it by itself on both systems, because it is `~/.config/git/config`. `git/config.windows` holds the Windows-only settings, and `git/config.linux` the Linux-only ones (none yet). Each machine's `~/.gitconfig` includes only its own file.
+* `git/config.winhome` (from `git/config.windows`) checks out LF in every repo under `%USERPROFILE%`, since WSL usually reaches them through `/mnt/c`. A repo's own `.gitattributes` or `.git/config` still wins.
+* `.gitattributes` keeps every file in this repo LF (`*.ps1` CRLF), whatever `core.autocrlf` is set to.
+* The pre-commit hook skips ShellCheck if it isn't installed (it usually isn't on Windows), so commit shell changes from WSL.
 
 From WSL, repos under `/mnt/c` (Windows-side checkouts) pick up `git/config.mnt-c` through an `includeIf "gitdir:/mnt/c/"` in `git/config`. It turns off `fileMode`, `trustctime` and `autocrlf` and uses `checkStat = minimal`, so WSL git doesn't report every file as modified. A repo's own `.git/config` still overrides it.
 
