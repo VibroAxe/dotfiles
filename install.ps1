@@ -34,6 +34,11 @@ it does is logged to install.log next to this script.
  9. Updates: this clone fetches over HTTPS (no YubiKey needed) and pushes over
     ssh, and a "dotfiles update" scheduled task runs updatedots.ps1 with no
     window at sign-in and hourly (see updatedots.ps1).
+10. Claude Code: ~/.claude becomes a junction to claude/ in this repo, as on
+    Linux, after everything already in ~/.claude is merged in (the original
+    is kept as ~/.claude.pre-dotfiles.<timestamp>). Only done while Claude
+    isn't running. jq, which the shared status line needs, is installed with
+    winget if it is missing.
 
 .PARAMETER FixLineEndings
 Step 4: check out again the CRLF files of clean repos, as LF.
@@ -44,6 +49,9 @@ Step 3: don't install ShellCheck.
 .PARAMETER SkipYkTouchNotifier
 Step 8: don't install yk-touch-notifier-windows.
 
+.PARAMETER SkipJq
+Step 10: don't install jq.
+
 .EXAMPLE
 powershell -NoProfile -ExecutionPolicy Bypass -File $HOME\.config\install.ps1 -WhatIf
 #>
@@ -51,7 +59,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File $HOME\.config\install.ps1 -W
 param(
     [switch]$FixLineEndings,
     [switch]$SkipShellCheck,
-    [switch]$SkipYkTouchNotifier
+    [switch]$SkipYkTouchNotifier,
+    [switch]$SkipJq
 )
 Set-StrictMode -Version 2
 $ErrorActionPreference = 'Stop'
@@ -302,41 +311,44 @@ Invoke-Step 'git: hooks for this repo' {
     }
 }
 
-# shellcheck.exe on PATH, or on the saved PATH (installed since this session
-# started); $null if neither
-function Find-ShellCheck {
-    $cmd = Get-Command shellcheck.exe -ErrorAction SilentlyContinue
+# $Exe on PATH, or on the saved PATH (installed since this session started);
+# $null if neither
+function Find-Tool([string]$Exe) {
+    $cmd = Get-Command $Exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($cmd) { return $cmd.Source }
     foreach ($scope in 'User', 'Machine') {
         foreach ($dir in ([Environment]::GetEnvironmentVariable('PATH', $scope) -split ';')) {
             if (-not $dir) { continue }
-            $exe = Join-Path ([Environment]::ExpandEnvironmentVariables($dir)) 'shellcheck.exe'
-            if (Test-Path -LiteralPath $exe) { return $exe }
+            $path = Join-Path ([Environment]::ExpandEnvironmentVariables($dir)) $Exe
+            if (Test-Path -LiteralPath $path) { return $path }
         }
     }
     return $null
 }
 
-Invoke-Step 'ShellCheck for the pre-commit hook' {
-    if ($SkipShellCheck) { Write-Log 'Skipped (-SkipShellCheck)'; return }
-    $sc = Find-ShellCheck
-    if ($sc) {
-        $version = (@(Invoke-Program $sc @('--version')) -match '^version:') -join '' -replace '^version:\s*', ''
-        Write-Log "ShellCheck $version is installed: $sc"
+# Installs winget package $Id for this user (no admin rights) unless $Exe is
+# already there. $Without says what doesn't work without it.
+function Install-Tool([string]$Name, [string]$Exe, [string]$Id, [string]$Without) {
+    $found = Find-Tool $Exe
+    if ($found) {
+        $version = @(@(Invoke-Program $found @('--version')) -match '\d+\.\d+')[0]
+        Write-Log "$Name is installed: $found ($version)"
         return
     }
     $winget = Get-Command winget.exe -ErrorAction SilentlyContinue
-    if (-not $winget) {
-        Write-Log 'ShellCheck is missing and winget is not available: the pre-commit hook will skip ShellCheck' 'WARN'
-        return
-    }
-    if (-not (Approve-Change 'koalaman.shellcheck' 'Install ShellCheck for this user with winget')) { return }
-    $out = @(Invoke-Program $winget.Source @('install', '--id', 'koalaman.shellcheck', '--exact', '--scope', 'user',
+    if (-not $winget) { Write-Log "$Name is missing and winget is not available: $Without" 'WARN'; return }
+    if (-not (Approve-Change $Id "Install $Name for this user with winget")) { return }
+    $out = @(Invoke-Program $winget.Source @('install', '--id', $Id, '--exact', '--scope', 'user',
         '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity'))
     $out | Where-Object { $_ -match '\w' } | ForEach-Object { Write-Log "  $_" }
-    if ($LASTEXITCODE) { throw "winget install koalaman.shellcheck exited with $LASTEXITCODE" }
-    if (Find-ShellCheck) { Write-Log 'ShellCheck installed: open a new terminal (or restart apps) so git picks up the new PATH' }
-    else { Write-Log 'winget says ShellCheck installed, but shellcheck.exe is not on the user PATH' 'WARN' }
+    if ($LASTEXITCODE) { throw "winget install $Id exited with $LASTEXITCODE" }
+    if (Find-Tool $Exe) { Write-Log "$Name installed: open a new terminal (or restart apps) so they pick up the new PATH" }
+    else { Write-Log "winget says $Name installed, but $Exe is not on the user PATH: $Without" 'WARN' }
+}
+
+Invoke-Step 'ShellCheck for the pre-commit hook' {
+    if ($SkipShellCheck) { Write-Log 'Skipped (-SkipShellCheck)'; return }
+    Install-Tool 'ShellCheck' 'shellcheck.exe' 'koalaman.shellcheck' 'the pre-commit hook will skip ShellCheck'
 }
 
 # --- 4. line endings
@@ -579,6 +591,68 @@ Invoke-Step 'Updates: scheduled task' {
     $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
     Register-ScheduledTask -TaskName $name -TaskPath '\' -Action $action -Trigger $atLogOn, $hourly -Settings $settings `
         -Principal $principal -Description $description -Force | Out-Null
+}
+
+# --- 10. Claude Code
+
+Invoke-Step 'jq for the Claude Code status line' {
+    if ($SkipJq) { Write-Log 'Skipped (-SkipJq)'; return }
+    Install-Tool 'jq' 'jq.exe' 'jqlang.jq' 'the Claude Code status line will show n/a'
+}
+
+# Makes $Link (~/.claude) a junction to $Target (claude/ in this repo), as
+# installdots.sh does with a symlink; a junction needs no admin rights. A real
+# ~/.claude is merged in first: everything in it is copied to $Target unless
+# $Target already has that file (so the repo's tracked config wins), every
+# file is checked to be there, and only then is the original renamed to
+# <Link>.pre-dotfiles.<timestamp>. claude/.gitignore keeps the credentials,
+# history and transcripts this brings in out of the repo.
+function Move-ClaudeHome([string]$Link, [string]$Target) {
+    $Target = (Resolve-Path -LiteralPath $Target).Path.TrimEnd('\')
+    $item = Get-Item -LiteralPath $Link -Force -ErrorAction SilentlyContinue
+    if ($item -and $item.LinkType) {
+        $dest = "$(@($item.Target)[0])".TrimEnd('\')
+        if ($dest -eq $Target) { Write-Log "$Link already points to $Target"; return }
+        Write-Log "$Link is a $($item.LinkType) to $dest, not ${Target}: leaving it" 'WARN'
+        return
+    }
+    if ($item -and -not $item.PSIsContainer) { throw "$Link is a file: move it out of the way and run again" }
+    if ($item) {
+        # Claude Code and the Claude app write to ~/.claude all the time
+        $running = @(Get-Process -Name claude -ErrorAction SilentlyContinue)
+        if ($running.Count) {
+            Write-Log ("Claude is running ($($running.Count) process(es)) and writes to ${Link}: not moving it. " +
+                'Quit the Claude app (including from the system tray) and any Claude Code sessions, ' +
+                'then run install.ps1 again from a PowerShell window.') 'WARN'
+            return
+        }
+        $backup = "$Link.pre-dotfiles.$Stamp"
+        if (-not (Approve-Change $Link "Merge into $Target, keep the original as $backup, then link it")) { return }
+        # /XC /XN /XO: copy only what $Target doesn't have; /XJ: not through links
+        $out = @(Invoke-Program robocopy.exe @($Link, $Target, '/E', '/XC', '/XN', '/XO', '/XJ',
+            '/COPY:DAT', '/DCOPY:DAT', '/R:1', '/W:1', '/NP', '/NFL', '/NDL', '/NJH', '/NJS'))
+        if ($LASTEXITCODE -ge 8) { throw "robocopy failed ($LASTEXITCODE): $($out -join '; ')" }
+        $missing = New-Object Collections.Generic.List[string]
+        $files = @(Get-ChildItem -LiteralPath $Link -Recurse -Force -File)
+        foreach ($f in $files) {
+            $rel = $f.FullName.Substring($Link.Length).TrimStart('\')
+            $copy = Join-Path $Target $rel
+            if (-not (Test-Path -LiteralPath $copy)) { $missing.Add($rel) }
+            elseif ((Get-FileHash -LiteralPath $f.FullName).Hash -ne (Get-FileHash -LiteralPath $copy).Hash) {
+                Write-Log "$rel differs: kept the repo's copy (yours stays in $backup)" 'WARN'
+            }
+        }
+        if ($missing.Count) { throw "$($missing.Count) file(s) not copied ($($missing -join ', ')): $Link left as it was" }
+        Write-Log "All $($files.Count) file(s) from $Link are in $Target"
+        Rename-Item -LiteralPath $Link -NewName (Split-Path -Leaf $backup)
+        Write-Log "Kept the original as $backup"
+    } elseif (-not (Approve-Change $Link "Link to $Target")) { return }
+    New-Item -ItemType Junction -Path $Link -Target $Target | Out-Null
+    Write-Log "$Link now points to $Target"
+}
+
+Invoke-Step 'Claude Code: ~/.claude' {
+    Move-ClaudeHome (Join-Path $UserHome '.claude') (Join-Path $Repo 'claude')
 }
 
 # --- done

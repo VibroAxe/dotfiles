@@ -25,6 +25,8 @@ Needs Git for Windows, Windows OpenSSH (`C:\Windows\System32\OpenSSH`) and Gpg4w
 * **yk-touch-notifier-windows**: installs the latest release if it is missing (`-SkipYkTouchNotifier` to skip). It updates itself after that.
 * **Updates**: makes this clone fetch over HTTPS and push over ssh, as `newmachine.sh` does on Linux, so the hourly fetch never needs the YubiKey. It also creates a **dotfiles update** scheduled task for your user. The task runs `updatedots.ps1` with no window at sign-in and then hourly.
 
+* **Claude Code**: makes `~/.claude` a directory junction to `claude/`, as `installdots.sh` does with a symlink on Linux. A junction needs no admin rights. An existing `~/.claude` is merged in first: everything in it is copied into `claude/` unless the repo already has that file, so the tracked `settings.json` wins and a clashing file is reported. Every file is checked to be there before the original is renamed to `~/.claude.pre-dotfiles.<timestamp>`. Claude Code writes to `~/.claude` all the time, so this only happens while Claude isn't running. Quit the Claude app, including from the system tray, and any Claude Code sessions, then run `install.ps1` from a PowerShell window. It also installs `jq` with winget if it is missing (`-SkipJq` to skip), because the shared status line needs it.
+
 `updatedots.ps1` is the Windows counterpart of `bash/updatedots.sh`:
 
 * It fetches, and fast-forwards only if every new commit is signed by my key (B2F2…1A2F). It then runs `install.ps1` and shows a notification.
@@ -78,7 +80,7 @@ Functionality for nested tmuxs (depth of one)
 * `<prefix>s` Syncronises all panes
 
 ### claude
-`~/.claude` (Claude Code) is linked to `~/.config/claude` by `installdots.sh`. An existing `~/.claude` is merged in and backed up to `~/.claude.pre-dotfiles.<timestamp>`.
+`~/.claude` (Claude Code) is linked to `~/.config/claude` by `installdots.sh` (and by `install.ps1` on Windows, with a junction). An existing `~/.claude` is merged in and backed up to `~/.claude.pre-dotfiles.<timestamp>`.
 `claude/.gitignore` is an allowlist: only `settings.json`, `CLAUDE.md`, `keybindings.json`, `agents/`, `commands/`, `hooks/`, `output-styles/` and `skills/` are tracked. Credentials, history and transcripts stay local. Use `git add -f` in there only if you're sure.
 
 ### dotvim
