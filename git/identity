@@ -3,7 +3,7 @@
 # ~/.gitconfig wins, e.g. to default to the work email on a work install.
 [user]
 	name = VibroAxe
-	email = vibs@macrolevel.co.uk
+	email = james@macrolevel.co.uk
 	# YubiKey; carries both the personal and Overview email identities
 	signingkey = B2F2233ED69E7BF1D0457933C30C3D97C4471A2F
 
