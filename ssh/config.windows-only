@@ -1,0 +1,13 @@
+# Windows-only ssh settings. Included by ./config.windows after config.d (so
+# per-host settings there win) and before config.common (so these beat its
+# Host * defaults). Linux/WSL never reads this file.
+
+# event.liab: on Linux, bare names forward the agent only when every DNS
+# search domain is trusted (Match exec in config.posix). Windows can't run
+# that check, so trust these event.liab hosts by name.
+Host portal bastion ldap01
+	ForwardAgent yes
+
+# Log in as my Linux username rather than the Windows login name
+Host *
+	User vibs
