@@ -1,0 +1,7 @@
+# Same checkout on Linux/WSL and Windows: LF everywhere (bash, ssh and git
+# config all need it, and Git for Windows reads LF fine), except PowerShell.
+* text=auto eol=lf
+*.ps1 text eol=crlf
+
+# Binary OpenPGP export (YubiKey card stub): never convert
+*.key binary
