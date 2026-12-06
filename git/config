@@ -8,3 +8,7 @@
 [commit]
 	# Override with git commit --no-gpg-sign
 	gpgsign = true
+
+# Windows-side repos accessed from WSL (drvfs)
+[includeIf "gitdir:/mnt/c/"]
+	path = config.mnt-c

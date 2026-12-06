@@ -1,0 +1,9 @@
+# Included from ./config for repos under /mnt/c, i.e. Windows-side checkouts
+# opened from WSL. Stops WSL git reporting every file as modified because of
+# Windows file modes, timestamps and line endings.
+# Note: settings in a repo's own .git/config still win over these.
+[core]
+	fileMode = false
+	checkStat = minimal
+	trustctime = false
+	autocrlf = false
