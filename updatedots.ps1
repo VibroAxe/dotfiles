@@ -52,6 +52,8 @@ trap {
 $SigningKey = 'B2F2233ED69E7BF1D0457933C30C3D97C4471A2F'
 $FetchTimeoutSeconds = 30
 $AskTimeoutSeconds = 600
+# Most commits the change log lists after an update (the rest are counted)
+$ChangeLogMax = 20
 $StateDir = Join-Path $env:LOCALAPPDATA 'dotfiles'
 $DeclinedFile = Join-Path $StateDir 'declined-update'
 $NotifiedFile = Join-Path $StateDir 'notified-update'
@@ -78,7 +80,7 @@ function Invoke-Git([string[]]$Arguments) {
 }
 
 function Show-Notification([string]$Text) {
-    Write-Log "Notify: $Text"
+    Write-Log "Notify: $($Text -replace "`n", ' / ')"
     try {
         $null = [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]
         $null = [Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime]
@@ -321,6 +323,7 @@ try {
     }
 
     # Exactly the commit that was checked, not whatever is upstream now
+    $oldHead = (Invoke-Git @('rev-parse', 'HEAD')) -join ''
     $out = Invoke-Git @('merge', '--ff-only', '-q', $upstream)
     if ($LASTEXITCODE) {
         Write-Log "Couldn't fast-forward ~/.config: $($out -join '; ')"
@@ -335,11 +338,23 @@ try {
         ForEach-Object { Write-Log "  $_" }
     $installExit = $LASTEXITCODE
     $ErrorActionPreference = 'Stop'
+    # Change log, as on Linux: the same layout as the not-signed-by-your-key list
+    $changes = @(Invoke-Git @('log', '--format=%h %an: %s', '-n', $ChangeLogMax, "$oldHead..HEAD") |
+        Where-Object { $_ })
+    Write-Log "Dotfile update installed $count commit(s):"
+    $changes | ForEach-Object { Write-Log "  $_" }
+    if ($count -gt $ChangeLogMax) {
+        Write-Log "  ... and $($count - $ChangeLogMax) more: git -C ~/.config log $($oldHead.Substring(0, 7))..HEAD"
+    }
+    # The notification has room for a few subjects only; the log has them all
+    $shown = @($changes | Select-Object -First 3 | ForEach-Object { '- ' + ($_ -replace '^\S+ [^:]*: ', '') })
+    if ($count -gt $shown.Count) { $shown += "and $($count - $shown.Count) more (see updatedots.log)" }
+    $summary = $shown -join "`n"
     if ($installExit) {
-        Show-Notification "Updated ~/.config ($count commit(s)), but install.ps1 reported a problem: see install.log."
+        Show-Notification "Updated ~/.config ($count commit(s)), but install.ps1 reported a problem: see install.log.`n$summary"
         exit 1
     }
-    Show-Notification "Updated and installed ~/.config ($count new commit(s))."
+    Show-Notification "Updated and installed ~/.config ($count new commit(s)):`n$summary"
 } finally {
     $mutex.ReleaseMutex()
     $mutex.Dispose()
