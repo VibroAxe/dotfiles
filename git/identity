@@ -5,7 +5,7 @@
 	name = VibroAxe
 	email = vibs@macrolevel.co.uk
 	# YubiKey; carries both the personal and Overview email identities
-	signingkey = 870B0F17FCC20B51013482AD40B6BA8C883A7FF2
+	signingkey = B2F2233ED69E7BF1D0457933C30C3D97C4471A2F
 
 # Overview repos (GitHub OverviewLTD org, Overview GitLab) use the work email.
 # Matches on the remote URL, so it works wherever the repo is cloned.

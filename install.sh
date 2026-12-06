@@ -107,7 +107,7 @@ fi
 "${GPG:-gpg}" --import < ~/.config/gpg/yubikey_stub.key
 # My own hardware (YubiKey) key: ultimately trusted on my machines, so git
 # reports my signed commits as fully valid (updatedots.sh also pins its fingerprint)
-echo "870B0F17FCC20B51013482AD40B6BA8C883A7FF2:6:" | "${GPG:-gpg}" --import-ownertrust
+echo "B2F2233ED69E7BF1D0457933C30C3D97C4471A2F:6:" | "${GPG:-gpg}" --import-ownertrust
 
 #Clone scripts and install
 git clone https://github.com/VibroAxe/scripts.git ~/scripts

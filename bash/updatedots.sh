@@ -53,7 +53,7 @@ if [ $err -ne 0 ]
 # the prompt defaults to NO after a short timeout (and immediately with no
 # terminal), so unattended sessions skip it; `dots-update` resumes later.
 # Bad (tampered) signatures are always refused.
-DOTS_SIGNING_KEY=870B0F17FCC20B51013482AD40B6BA8C883A7FF2
+DOTS_SIGNING_KEY=B2F2233ED69E7BF1D0457933C30C3D97C4471A2F
 DOTS_CONFIRM_TIMEOUT=${DOTS_CONFIRM_TIMEOUT:-5}
 
 # Only check github at most this often (seconds); after a failed fetch
