@@ -9,4 +9,4 @@
 	sshCommand = C:/Windows/System32/OpenSSH/ssh.exe
 [gpg]
 	# Gpg4win (verify path on the Windows machine)
-	program = C:/Program Files (x86)/GnuPG/bin/gpg.exe
+	program = C:/Program Files/GnuPG/bin/gpg.exe

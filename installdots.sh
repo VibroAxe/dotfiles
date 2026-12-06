@@ -105,6 +105,10 @@ if [[ "$USER" != "codespace" ]]; then
 		{ printf '[include]\n\tpath = ~/.config/git/identity\n'; cat ~/.gitconfig; } > ~/.gitconfig.new
 		cat ~/.gitconfig.new > ~/.gitconfig && rm ~/.gitconfig.new
 	fi
+	#Linux-only git settings, if ever needed (git/config has none at present):
+	#if ! git config --global --get-all include.path | grep -qxF "~/.config/git/config.linux"; then
+	#	git config --global --add include.path "~/.config/git/config.linux"
+	#fi
 	#Remove old copies of the managed values written by earlier install.sh runs.
 	#Exact matches only, so deliberate per-machine overrides are kept.
 	for kv in user.name=VibroAxe user.email=vibs@macrolevel.co.uk \
