@@ -11,7 +11,7 @@ Windows uses only the ssh, git and gpg config, from a second clone:
 
 * `git clone git@github.com:VibroAxe/dotfiles.git %USERPROFILE%\.config`
 * A PowerShell installer (`install.ps1`) will follow to link it into place.
-* `ssh/config.windows` is the Windows ssh entry point (`ssh/config` minus the POSIX-only `ssh/config.posix`).
+* `ssh/config.windows` is the Windows ssh entry point: `ssh/config` minus the POSIX-only `ssh/config.posix`, plus `ssh/config.windows-only` (event.liab bare names forward the agent, `User vibs`).
 * `git/config.windows` holds the Windows-only git settings.
 * `.gitattributes` keeps every file LF (`*.ps1` CRLF), whatever `core.autocrlf` is set to.
 
