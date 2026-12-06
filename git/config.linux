@@ -1,0 +1,4 @@
+# Linux-only git settings, for the clone at ~/.config on Linux/WSL.
+# Included from the top of ~/.gitconfig by installdots.sh, straight after
+# ./identity; Windows never reads this file (it has ./config.windows).
+# None at present.

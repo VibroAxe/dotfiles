@@ -1,6 +1,8 @@
-# Shared git settings; git reads ~/.config/git/config automatically.
-# Identity is in ./identity, included from ~/.gitconfig by installdots.sh
-# so that anything set later in ~/.gitconfig overrides it per machine.
+# Shared git settings; git reads ~/.config/git/config automatically, on Linux
+# and on Windows. The top of ~/.gitconfig includes ./identity and then the
+# OS file (./config.linux from installdots.sh, ./config.windows from
+# install.ps1), so anything set later in ~/.gitconfig overrides them per
+# machine.
 [pull]
 	rebase = true
 [push]
@@ -12,7 +14,3 @@
 # Windows-side repos accessed from WSL (drvfs)
 [includeIf "gitdir:/mnt/c/"]
 	path = config.mnt-c
-
-# Linux-only settings: none at present. If some are needed later, put them in
-# ./config.linux and have installdots.sh include it from ~/.gitconfig the same
-# way it includes ./identity (see the commented-out block there).

@@ -94,8 +94,9 @@ update_link ~/.config/claude ~/.claude
 
 #Git
 #Shared settings are in ~/.config/git/config, which git reads automatically.
-#Identity (and the work email rules) is included from the TOP of ~/.gitconfig,
-#so anything set later in ~/.gitconfig still overrides it on a given machine.
+#Identity (and the work email rules), then the Linux-only settings, are
+#included from the TOP of ~/.gitconfig, so anything set later in ~/.gitconfig
+#still overrides them on a given machine.
 #Skipped in Codespaces, where GitHub provides the identity.
 if [[ "$USER" != "codespace" ]]; then
 	touch ~/.gitconfig
@@ -105,10 +106,18 @@ if [[ "$USER" != "codespace" ]]; then
 		{ printf '[include]\n\tpath = ~/.config/git/identity\n'; cat ~/.gitconfig; } > ~/.gitconfig.new
 		cat ~/.gitconfig.new > ~/.gitconfig && rm ~/.gitconfig.new
 	fi
-	#Linux-only git settings, if ever needed (git/config has none at present):
-	#if ! git config --global --get-all include.path | grep -qxF "~/.config/git/config.linux"; then
-	#	git config --global --add include.path "~/.config/git/config.linux"
-	#fi
+	#Linux-only git settings (git/config.linux), straight after the identity
+	# shellcheck disable=SC2088 # literal ~: matching the text in ~/.gitconfig
+	if ! git config --global --get-all include.path | grep -qxF "~/.config/git/config.linux"; then
+		echo "Including ~/.config/git/config.linux from ~/.gitconfig"
+		awk '{ print } !done && $0 == "\tpath = ~/.config/git/identity" { print "\tpath = ~/.config/git/config.linux"; done = 1 }' \
+			~/.gitconfig > ~/.gitconfig.new
+		cat ~/.gitconfig.new > ~/.gitconfig && rm ~/.gitconfig.new
+		#Identity line not found (edited by hand): add it at the end instead
+		if ! git config --global --get-all include.path | grep -qxF "~/.config/git/config.linux"; then
+			git config --global --add include.path "~/.config/git/config.linux"
+		fi
+	fi
 	#Remove old copies of the managed values written by earlier install.sh runs.
 	#Exact matches only, so deliberate per-machine overrides are kept.
 	for kv in user.name=VibroAxe user.email=vibs@macrolevel.co.uk \
