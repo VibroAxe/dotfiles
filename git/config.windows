@@ -1,12 +1,16 @@
 # Windows-only git settings, for the clone at %USERPROFILE%\.config.
-# Included by the Windows installer (install.ps1, to follow); nothing on
-# Linux/WSL includes this file.
+# Included from the top of ~/.gitconfig by install.ps1, straight after
+# ./identity (git reads ./config, the shared settings, on its own).
+# Linux/WSL never reads this file (it has ./config.linux).
 [core]
-	autocrlf = false
 	checkStat = minimal
 	trustctime = false
-	# Windows OpenSSH (verify path on the Windows machine)
+	# Windows OpenSSH (verified: OpenSSH_for_Windows 9.5p2)
 	sshCommand = C:/Windows/System32/OpenSSH/ssh.exe
 [gpg]
-	# Gpg4win (verify path on the Windows machine)
+	# Gpg4win, 64-bit (verified: GnuPG 2.5.18)
 	program = C:/Program Files/GnuPG/bin/gpg.exe
+
+# Repos under %USERPROFILE% check out LF (WSL usually reaches them as /mnt/c)
+[includeIf "gitdir/i:~/"]
+	path = config.winhome

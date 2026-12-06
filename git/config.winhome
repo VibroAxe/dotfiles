@@ -1,0 +1,6 @@
+# Repos under %USERPROFILE% on Windows (included by ./config.windows): check
+# out LF, as WSL (which usually reaches them through /mnt/c) and Linux tools
+# expect. A repo's own .gitattributes or .git/config still wins.
+[core]
+	autocrlf = false
+	eol = lf
