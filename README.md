@@ -23,6 +23,19 @@ Needs Git for Windows, Windows OpenSSH (`C:\Windows\System32\OpenSSH`) and Gpg4w
 * **gpg**: imports the YubiKey card stub (`gpg/yubikey_stub.key`), trusts the key ultimately, makes sure `gpg-agent.conf` has `enable-win32-openssh-support` (so the YubiKey serves ssh through the `openssh-ssh-agent` pipe), and checks `gpg --card-status`. A `gpg-connect-agent /bye` shortcut in the Startup folder starts gpg-agent at sign-in.
 * **ssh-agent**: checks that the Windows `ssh-agent` service is stopped and disabled, because it would hold the pipe. It only reports this: changing the service needs an administrator PowerShell (`Stop-Service ssh-agent; Set-Service ssh-agent -StartupType Disabled`).
 * **yk-touch-notifier-windows**: installs the latest release if it is missing (`-SkipYkTouchNotifier` to skip). It updates itself after that.
+* **Updates**: makes this clone fetch over HTTPS and push over ssh, as `newmachine.sh` does on Linux, so the hourly fetch never needs the YubiKey. It also creates a **dotfiles update** scheduled task for your user. The task runs `updatedots.ps1` with no window at sign-in and then hourly.
+
+`updatedots.ps1` is the Windows counterpart of `bash/updatedots.sh`:
+
+* It fetches, and fast-forwards only if every new commit is signed by my key (B2F2…1A2F). It then runs `install.ps1` and shows a notification.
+* If any commit isn't signed by my key, a dialog lists those commits: **Yes** installs them, **No** shows the changes first, and **Cancel** means not now. The dialog says "not now" by itself after 10 minutes. It doesn't ask again about the same update.
+* A commit with a bad signature is never installed, and you get a notification.
+* To look at an update again, or to check straight away, run it in a console. There it asks with no time limit, and `d` shows the diff:
+
+  ```powershell
+  powershell -NoProfile -ExecutionPolicy Bypass -File $HOME\.config\updatedots.ps1 -Review
+  ```
+* It logs to `updatedots.log` (gitignored).
 
 The files:
 
