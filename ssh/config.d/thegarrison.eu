@@ -1,4 +1,4 @@
-host thegarrison.eu www.thegarrion.eu
+host thegarrison.eu www.thegarrison.eu
 	HostName thegarrison.eu
 	ForwardAgent yes
 

@@ -39,7 +39,7 @@ host smartie.tnnt.co.uk
 	Controlpath ~/.ssh/sock/ssh-%r@smartie.tnnt.co.uk:%p.sock
 
 # config.d/thegarrison.eu
-host thegarrison.eu www.thegarrion.eu
+host thegarrison.eu www.thegarrison.eu
 	ControlMaster auto
 	ControlPersist 10m
 	Controlpath ~/.ssh/sock/ssh-%r@%h:%p.sock
