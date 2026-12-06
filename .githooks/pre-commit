@@ -3,8 +3,9 @@
 # Enabled by installdots.sh (core.hooksPath=.githooks).
 # Bypass with: git commit --no-verify
 
+# Not installed (e.g. Git for Windows): warn and let the commit through
 if ! command -v shellcheck >/dev/null; then
-	echo >&2 "pre-commit: shellcheck not installed, skipping (sudo apt install shellcheck)"
+	echo >&2 "pre-commit: WARNING: shellcheck not found on PATH, skipping ShellCheck (install shellcheck to enable it)"
 	exit 0
 fi
 
