@@ -31,6 +31,9 @@ it does is logged to install.log next to this script.
     hold the pipe). Only reports: changing it needs administrator rights.
  8. yk-touch-notifier-windows: installs the latest release if it is missing.
     It updates itself once installed.
+ 9. Updates: this clone fetches over HTTPS (no YubiKey needed) and pushes over
+    ssh, and a "dotfiles update" scheduled task runs updatedots.ps1 with no
+    window at sign-in and hourly (see updatedots.ps1).
 
 .PARAMETER FixLineEndings
 Step 4: check out again the CRLF files of clean repos, as LF.
@@ -515,6 +518,67 @@ Invoke-Step $YkProduct {
         if ($LASTEXITCODE) { throw "its install.ps1 exited with $LASTEXITCODE" }
         Write-Log "Installed $YkProduct $($release.tag_name)"
     } finally { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
+# --- 9. updates
+
+Invoke-Step 'Updates: fetch over HTTPS, push over ssh' {
+    # As newmachine.sh does on Linux: fetching (hourly, unattended) then
+    # needs no YubiKey PIN or touch. Updates are trusted by their signatures.
+    $https = 'https://github.com/VibroAxe/dotfiles.git'
+    $ssh = 'git@github.com:VibroAxe/dotfiles.git'
+    $fetchUrl = (Invoke-Program $Git @('-C', $Repo, 'remote', 'get-url', 'origin')) -join ''
+    $pushUrl = (Invoke-Program $Git @('-C', $Repo, 'remote', 'get-url', '--push', 'origin')) -join ''
+    if ($fetchUrl -eq $https -and $pushUrl -eq $ssh) { Write-Log "origin already fetches from $https and pushes to $ssh"; return }
+    if ($fetchUrl -ne $https -and $fetchUrl -ne $ssh) {
+        Write-Log "origin is $fetchUrl, not this repo on GitHub: leaving it" 'WARN'
+        return
+    }
+    if (Approve-Change $Repo "origin: fetch from $https, push to $ssh (was fetch $fetchUrl, push $pushUrl)") {
+        $null = Invoke-Program $Git @('-C', $Repo, 'remote', 'set-url', '--push', 'origin', $ssh)
+        if ($LASTEXITCODE) { throw 'git remote set-url --push failed' }
+        $null = Invoke-Program $Git @('-C', $Repo, 'remote', 'set-url', 'origin', $https)
+        if ($LASTEXITCODE) { throw 'git remote set-url failed' }
+    }
+}
+
+Invoke-Step 'Updates: scheduled task' {
+    $name = 'dotfiles update'
+    $updater = Join-Path $Repo 'updatedots.ps1'
+    # conhost --headless: no console window, not even a flash
+    $exe = Join-Path $env:SystemRoot 'System32\conhost.exe'
+    $taskArgs = "--headless powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$updater`""
+    # Change the version when the task's definition changes, so that it is updated
+    $description = 'Checks GitHub for dotfile updates and installs them (~/.config/updatedots.ps1). ' +
+        'Created by install.ps1 (task v2).'
+    $existing = Get-ScheduledTask -TaskName $name -TaskPath '\' -ErrorAction SilentlyContinue
+    if ($existing) {
+        $action = @($existing.Actions)[0]
+        if ($action.Execute -eq $exe -and $action.Arguments -eq $taskArgs -and $existing.Description -eq $description) {
+            Write-Log "Scheduled task '$name' is already set up ($($existing.State))"
+            return
+        }
+    }
+    $verb = if ($existing) { 'Update' } else { 'Create' }
+    if (-not (Approve-Change "\$name" "$verb scheduled task: runs updatedots.ps1 with no window at sign-in and hourly")) { return }
+    if ($existing) {
+        New-Item -ItemType Directory -Force -Path $AclBackupDir | Out-Null
+        $xmlBackup = Join-Path $AclBackupDir "$name.$Stamp.xml"
+        Export-ScheduledTask -TaskName $name -TaskPath '\' | Set-Content -LiteralPath $xmlBackup -Encoding UTF8
+        Write-Log "Saved the old task to $xmlBackup"
+    }
+    $user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+    $action = New-ScheduledTaskAction -Execute $exe -Argument $taskArgs -WorkingDirectory $Repo
+    # At sign-in, and hourly from now on (only while you're signed in)
+    $atLogOn = New-ScheduledTaskTrigger -AtLogOn -User $user
+    $atLogOn.Delay = 'PT2M'
+    $hourly = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(5) -RepetitionInterval (New-TimeSpan -Hours 1)
+    $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable `
+        -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Hours 1)
+    # Runs as you, only while you're signed in, so its dialog can reach you
+    $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
+    Register-ScheduledTask -TaskName $name -TaskPath '\' -Action $action -Trigger $atLogOn, $hourly -Settings $settings `
+        -Principal $principal -Description $description -Force | Out-Null
 }
 
 # --- done
